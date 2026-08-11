@@ -1,0 +1,35 @@
+name: FX Ping – Weekly GA Report
+
+on:
+  schedule:
+    # Every Monday at 08:00 UTC (adjust if you want a different timezone)
+    - cron: '0 8 * * 1'
+  workflow_dispatch:  # lets you trigger it manually from GitHub too
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install google-analytics-data google-auth
+
+      - name: Write GA service account credentials
+        run: echo '${{ secrets.GA_SERVICE_ACCOUNT_JSON }}' > /tmp/ga-service-account.json
+
+      - name: Run GA weekly report
+        env:
+          GA_PROPERTY_ID: "485559805"
+          GA_CREDS_PATH: "/tmp/ga-service-account.json"
+          GMAIL_USER: "jehlaferla@gmail.com"
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECIPIENT_EMAIL: "jehlaferla@gmail.com"
+        run: python scripts/ga_weekly_report_actions.py
