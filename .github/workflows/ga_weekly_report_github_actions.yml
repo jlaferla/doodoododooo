@@ -32,4 +32,4 @@ jobs:
           GMAIL_USER: "jehlaferla@gmail.com"
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           RECIPIENT_EMAIL: "jehlaferla@gmail.com"
-        run: python scripts/ga_weekly_report_actions.py
+        run: python front/scripts/ga_weekly_report_actions.py
