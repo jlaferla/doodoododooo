@@ -46,7 +46,7 @@ host_filter = FilterExpression(
     filter=Filter(
         field_name='hostName',
         string_filter=Filter.StringFilter(
-            match_type=Filter.StringFilter.MatchType.EXACT,
+            match_type=Filter.StringFilter.MatchType.CONTAINS,
             value=HOSTNAME
         )
     )
