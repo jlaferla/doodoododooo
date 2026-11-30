@@ -1,7 +1,51 @@
 // src/blogPosts.js — FX Ping blog content
 
 const allPosts = [
-  {
+    {
+    slug: 'dollar-hits-highest-since-march-2025-fed-hike-bets-nov-2026',
+    title: `Dollar Hits Its Highest Since March 2025 as Fed Hike Bets Grow`,
+    date: '2026-11-30',
+    category: 'FX News',
+    readTime: '2 min read',
+    excerpt: `Hot US inflation lifted the dollar to a five-week winning streak, pressuring the euro, pound and yen ahead of the Fed's December meeting.`,
+    content: `The US dollar had another strong week. It touched its highest level since March 2025 and notched a fifth straight weekly gain, even as the Thanksgiving holiday thinned out trading in the second half of the week. If you're sending money out of the US, your dollars are stretching further than they have in a long time. If you're sending money into the US, the opposite is true.
+
+The reason is simple: US prices are still rising faster than the Federal Reserve wants, and markets now expect the Fed to raise interest rates again at its meeting on 8–9 December.
+
+## Why the dollar kept climbing
+
+The big number of the week was the Fed's favourite inflation gauge, the core PCE index. It came in at 3.3% year-on-year for October, a touch above the 3.2% forecast. On the same day, US economic growth for the third quarter was revised up to 4.3%.
+
+Put those together and you get an economy that is running hot. Higher interest rates make it more rewarding to hold dollars, so investors bought them. Reuters reported that a quarter-point rate rise is expected in December, with another pencilled in for early 2027. The US two-year Treasury yield, which tracks rate expectations closely, rose to about 4.72%.
+
+The dollar index, which measures the dollar against a basket of major currencies, briefly hit around 104.5 on Monday before settling near 104.0 by Friday's close.
+
+## The euro and the pound lose ground
+
+The euro fell to its weakest level against the dollar since April 2025 earlier in the week, before recovering slightly to around 1.098 on Thursday. It ended the week near 1.09, roughly 0.3% lower overall.
+
+There is a twist coming for the euro, though. Minutes from the European Central Bank's October meeting showed several policymakers were ready to raise rates as early as October. The ECB meets next on 17 December, and Tuesday's eurozone inflation figure will be watched closely.
+
+The pound held up better on the week, finishing around 1.31 against the dollar. But zoom out and the picture is less rosy: sterling was down more than 2% against the dollar over November, according to Reuters.
+
+## The yen edges toward 160
+
+The Japanese yen stayed weak, with the dollar buying around 159.2 to 159.5 yen through the end of the week. That puts it uncomfortably close to 160, a level where traders believe Japan's finance ministry could step in and buy yen to prop it up. It has done this before, and when it happens, the yen can jump several percent in minutes.
+
+## What this means for you
+
+If you're converting dollars into euros, pounds or yen, this is a historically good stretch. You don't need to wait for a perfect peak to lock in a decent rate, and nobody can reliably call the top.
+
+If you need to buy dollars, it may be worth splitting your transfer. Sending part now and part later spreads your risk if the dollar keeps rising after the Fed's December meeting, or falls back if the data cools.
+
+Yen buyers should be especially careful. The yen is cheap, but a surprise intervention by Japan could change that overnight, which cuts both ways depending on which direction you're converting.
+
+This week brings US jobs figures on Friday, alongside eurozone inflation and US business surveys, so expect some bumps.
+
+Whatever you're converting, check today's live rates at [fxping.co](https://fxping.co) before you send.
+`,
+  },
+{
     slug: "what-does-strong-weak-currency-mean",
     title: "What does it mean when a currency is strong or weak?",
     subtitle: "Exchange rates in plain English — no economics degree required",
