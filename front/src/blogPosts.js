@@ -1,7 +1,61 @@
 // src/blogPosts.js — FX Ping blog content
 
 const allPosts = [
-    {
+      {
+    slug: 'dollar-sixth-weekly-gain-jobs-shock-yen-160-december-2026',
+    title: `Dollar Wobbles on Jobs Shock but Notches Sixth Weekly Gain as Yen Crosses 160`,
+    date: '2026-12-07',
+    category: 'FX News',
+    readTime: '3 min read',
+    excerpt: `A surprise US jobs drop knocked the dollar off a 21-month high, the pound and euro hit 20-month lows, and the yen slipped past 160 ahead of a big Fed week.`,
+    content: `The US dollar notched its sixth straight weekly gain last week, but the ride was anything but smooth. A surprisingly weak US jobs report on Friday knocked the dollar off a 21-month high, while the Japanese yen slipped past the closely watched 160 level. With five central banks making decisions in the next few days, this is a week where timing a currency transfer could genuinely matter.
+
+## A strong week for the dollar, until Friday
+
+From Monday to Thursday, almost every piece of US economic data came in better than expected, including job openings, business surveys and jobless claims. That pushed the US Dollar Index (a measure of the dollar against a basket of major currencies) to a 21-month high of 105.16 on Friday morning.
+
+Then the November jobs report landed. Instead of the roughly 90,000 new jobs economists expected, the US economy lost 6,000. Earlier months were revised down too, and wage growth slowed to 3.0% a year, the slowest pace since May 2021.
+
+The dollar fell against every major currency within 15 minutes of the release. Even so, the Dollar Index still finished the week up roughly 1%, closing around 104.86.
+
+## Pound and euro hit 20-month lows
+
+For anyone holding pounds or euros, the week was a tough one. GBP/USD dropped to $1.2918 on Friday, its lowest in about 20 months, before recovering slightly to close near $1.2988. Over the week, the pound lost about 0.9% against the dollar.
+
+The euro followed a similar path. EUR/USD briefly fell below $1.08 for the first time in around 20 months and closed the week at roughly $1.0834, down 0.8%.
+
+The Australian and New Zealand dollars had it worse. AUD/USD hit a one-year low of $0.6554, while NZD/USD sank to $0.5361, a level not seen in 17 years.
+
+## The yen crosses 160
+
+The Japanese yen weakened past 160 per dollar, touching 161.13 before closing near 160.64. That number matters because 160 is widely seen as the point where Japan's government might step in and buy yen to prop it up, something it has done before.
+
+There was no actual intervention last week. But Japan's finance minister and the US Treasury Secretary agreed on Thursday to "maintain close coordination", which markets read as a warning shot. If Japan does act, the yen can jump several percent in a matter of hours.
+
+## Canada's loonie bucks the trend
+
+The standout performer was the Canadian dollar. Canada added 24,000 jobs in November, its first gain since July, and the loonie finished the week up against all seven other major currencies. Markets now see strong odds that the Bank of Canada raises interest rates this week.
+
+At the other end of the table, the Swiss franc was the week's weakest major, dragged down by soft Swiss inflation.
+
+## A packed week for central banks
+
+This week is unusually busy. Australia's central bank decides on Tuesday and is expected to hold rates. On Wednesday, the US Federal Reserve, the Bank of Canada and New Zealand's central bank all announce decisions, and markets have fully priced in a 0.25% rate hike from the Fed.
+
+Because a Fed hike is already expected, the bigger market mover may be what the Fed says about next year. After Friday's weak jobs data, traders have already pared back bets on further hikes in 2027. Looking slightly further ahead, markets are also pricing in likely moves from the European Central Bank on December 17 and the Bank of Japan on December 18.
+
+## What this means for you
+
+If you're converting pounds or euros into US dollars, you're currently getting some of the weakest rates in nearly two years. Friday's jobs report showed the dollar's rally isn't unstoppable, so if your transfer isn't urgent, it may be worth watching how markets react to Wednesday's Fed decision before committing.
+
+If you're going the other way, buying pounds or euros with dollars, recent rates have been working in your favour. Locking in part of a larger transfer now could be a sensible way to protect against a sudden reversal.
+
+Anyone dealing with Japanese yen should be aware that an intervention could move the rate sharply with little warning. And whatever currency you're exchanging, compare the rate your bank or provider offers against the real mid-market rate, because the gap is often bigger than the headline fee.
+
+Check today's live rates and set up alerts at [fxping.co](https://fxping.co).
+`,
+  },
+{
     slug: 'dollar-hits-highest-since-march-2025-fed-hike-bets-nov-2026',
     title: `Dollar Hits Its Highest Since March 2025 as Fed Hike Bets Grow`,
     date: '2026-11-30',
