@@ -557,7 +557,7 @@ def get_history():
 usage_totals = usage.register(
     app, limiter, db_connection, describe_error,
     now=lambda: datetime.utcfromtimestamp(time.time()),
-    known_codes=lambda: set(exchange_data.get("conversion_rates", ())),
+    known_codes=lambda: exchange_data.get("conversion_rates", {}),
 )
 
 

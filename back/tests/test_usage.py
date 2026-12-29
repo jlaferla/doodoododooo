@@ -31,6 +31,7 @@ class Table:
 
     def __init__(self):
         self.rows = {}
+        self.exists = False
         self.error = None
 
     @contextmanager
@@ -48,17 +49,23 @@ class Table:
 
     def execute(self, sql, params=()):
         rows = self.pending
+        if "CREATE TABLE" in sql:
+            self.exists = True
+        elif not self.exists:
+            raise psycopg2.errors.UndefinedTable("usage_daily does not exist")
         if "SELECT day, metric, item" in sql:
             self.found = [key for key in rows if key[0] in params[0]]
         elif "GROUP BY" in sql:
-            start, before, today = params
-            sums = {}
-            for (day, metric, item), (count, seconds) in rows.items():
-                if before <= day <= today:
-                    total = sums.setdefault((day >= start, metric, item), [0, 0])
-                    total[0] += count
-                    total[1] += seconds
-            self.found = [(*key, *total) for key, total in sums.items()]
+            first, last, limit = params
+            sums, places, found = {}, {}, {}
+            for (day, metric, item), total in rows.items():
+                if first <= day <= last:
+                    sums[metric, item] = [a + b for a, b in zip(sums.get((metric, item), (0, 0)), total)]
+            for (metric, item), total in sorted(sums.items(), key=lambda row: (row[0][1] == "other", -row[1][0], -row[1][1], row[0][1])):
+                places[metric] = places.get(metric, 0) + 1
+                key = metric, item if places[metric] <= limit else "other"
+                found[key] = [a + b for a, b in zip(found.get(key, (0, 0)), total)]
+            self.found = [(*key, *total) for key, total in found.items()]
         elif "metric = 'visit'" in sql:
             self.found = [(day, count) for (day, metric, _), (count, _s) in rows.items()
                           if metric == "visit" and params[0] <= day <= params[1]]
@@ -75,6 +82,9 @@ class Table:
             held = self.pending.get(tuple(key), (0, 0))
             self.pending[tuple(key)] = (held[0] + count, held[1] + seconds)
 
+    def drop(self):
+        self.rows, self.exists = {}, False
+
     def all(self):
         return self.rows
 
@@ -83,6 +93,9 @@ class Postgres:
     def __init__(self, url):
         self.url = url
         self.error = None
+        self.drop()
+
+    def drop(self):
         with self.connection() as conn:
             conn.cursor().execute("DROP TABLE IF EXISTS usage_daily")
             conn.commit()
@@ -171,7 +184,8 @@ def test_totals_add_up(client, db):
 
 ACCEPTED = [
     ["device", "tablet"], ["site", "direct"], ["site", "news.example.co.uk"], ["campaign", "news_dec.26"],
-    ["zone", "UTC"], ["zone", "America/Argentina/Buenos_Aires"], ["zone", "Etc/GMT-4"], ["step", "rates>chart"],
+    ["zone", "UTC"], ["zone", "America/Argentina/Buenos_Aires"], ["zone", "Etc/GMT-4"], ["zone", "Asia/Calcutta"],
+    ["site", "xn--e1afmkfd.xn--p1ai"], ["site", "t.co"], ["visit_tool", "table"], ["step", "rates>chart"],
     ["page", "post:what-is-fx-margin"], ["page", "notfound"], ["visit_page", "fees"], ["visit_tool", "any"],
     ["convert", "USD-EUR"], ["check", "GBP-KWD"], ["chart", "USD-JPY"], ["fee_band", "Typical retail"],
     ["partner", "fee_checker_button"], ["export", "csv"], ["period", "1Y"],
@@ -188,7 +202,10 @@ DROPPED = {
     "unknown-metric": ["amount", "1000"], "hour-is-ours-to-set": ["hour", "03"], "amount-in-pair": ["convert", "USD-1000"],
     "lower-case-pair": ["convert", "usd-eur"], "full-address": ["page", "/rates?amount=1000"],
     "address-as-site": ["site", "https://example.com/a?b=1"], "site-without-dot": ["site", "localhost"],
-    "long-site": ["site", "a" * 60 + ".com"], "ip-like-campaign": ["campaign", "10.0.0.1"], "campaign-spaces": ["campaign", "a b"],
+    "long-site": ["site", "a" * 60 + ".com"], "ip-site": ["site", "203.0.113.9"], "ipv6-site": ["site", "[2001:db8::1]"],
+    "ip-with-dot": ["site", "203.0.113.9."], "minus-site": ["site", "-1.example.com"], "plus-site": ["site", "+1.example.com"],
+    "equals-site": ["site", "=1.example.com"], "at-site": ["site", "@a.example.com"], "minus-inside": ["site", "a.-b.com"],
+    "invented-zone": ["zone", "Mars/Olympus"], "zone-without-area": ["zone", "Dubai"], "ip-like-campaign": ["campaign", "10.0.0.1"], "campaign-spaces": ["campaign", "a b"],
     "long-campaign": ["campaign", "a" * 31], "zone-free-text": ["zone", "my house"], "unknown-page": ["page", "admin"],
     "slug-with-slash": ["page", "post:a/b"], "long-slug": ["page", "post:" + "a" * 81], "unknown-band": ["fee_band", "4.2%"],
     "trailing-newline": ["page", "rates\n"], "digits-not-ascii": ["campaign", "a\u0663"], "number-item": ["page", 5],
@@ -242,7 +259,6 @@ def test_only_known_currencies(client, db, monkeypatch):
 
 def test_different_items_are_limited(client, db, monkeypatch):
     monkeypatch.setattr(usage, "MAX_ITEMS", 3)
-    monkeypatch.setattr(usage.Totals.add_to, "__defaults__", (3,))
     for start in (0, 10):  # the second round finds the first in the database
         send(client, [["site", f"s{n}.example"] for n in range(start, start + 10)])
         totals = saved(db)
@@ -251,6 +267,34 @@ def test_different_items_are_limited(client, db, monkeypatch):
     send(client, [["site", "s0.example"], ["visit", "all"]])
     assert saved(db)["site", "s0.example"] == (2, 0)
     assert saved(db)["visit", "all"] == (1, 0)
+
+
+def test_what_we_expect_is_counted_even_after_junk(client, db, monkeypatch):
+    monkeypatch.setattr(backend, "exchange_data", {"conversion_rates": {a + b + c: 1 for a in "ABCDEFGH" for b in "ABCDEFGH" for c in "ABCDEFGH"}
+                                                   | {"USD": 1, "EUR": 0.8, "QQQ": 5}})
+    codes = [code for code in backend.exchange_data["conversion_rates"] if code not in ("USD", "EUR", "QQQ")][:320]
+    junk = [["site", f"s{n}.example"] for n in range(320)] + [["page", f"post:p{n}"] for n in range(320)]
+    junk += [["convert", f"{code}-QQQ"] for code in codes] + [["campaign", f"c{n}"] for n in range(320)]
+    for start in range(0, len(junk), 60):
+        send(client, junk[start:start + 60])
+    expected = [["site", "google.com"], ["site", "reddit.com"], ["site", "direct"], ["page", "rates"], ["page", "chart:QQQ"],
+                ["page", "post:what-is-fx-margin"], ["convert", "USD-EUR"], ["zone", "Asia/Dubai"], ["step", "rates>chart"]]
+    send(client, expected)
+    totals = saved(db)
+    assert [totals.get(tuple(event)) for event in expected] == [(1, 0)] * len(expected)
+    assert [totals[metric, "other"][0] for metric in ("site", "page", "convert", "campaign")] == [20] * 4
+    assert sum(metric == "campaign" for metric, _ in totals) == usage.MAX_ITEMS + 1
+
+
+def test_the_table_is_made_again_if_it_disappears(client, db):
+    send(client, [["page", "rates"]])
+    assert len(saved(db)) == 1
+    db.drop()
+    send(client, [["page", "about"]])
+    assert saved(db) == {("page", "about"): (1, 0)}
+    db.drop()
+    response = stats(client)
+    assert (response.status_code, response.get_json()["since"]) == (200, None)
 
 
 def test_days_change_at_midnight_utc(client, db, monkeypatch):
@@ -294,11 +338,21 @@ def test_a_database_problem_only_loses_counts(client, db, monkeypatch, capfd):
 def test_nothing_about_the_visitor_is_kept_or_logged(client, db, caplog, capfd):
     caplog.set_level(logging.DEBUG)
     client.post("/usage", data=json.dumps({"events": VISIT}), headers={**BROWSER, "X-Forwarded-For": "203.0.113.9"})
-    logging.getLogger("werkzeug").info('203.0.113.9 - - "POST /usage HTTP/1.1" 204 -')
-    logging.getLogger("werkzeug").info('"GET /rates HTTP/1.1" 200 -')
+    for line in ("POST /usage HTTP/1.1", "POST /usage?a=1 HTTP/1.1", "\x1b[32mPOST /usage HTTP/1.1\x1b[0m"):
+        logging.getLogger("werkzeug").info(f'203.0.113.9 - - [29/Dec/2026 12:00:00] "{line}" 204 -')
     kept = str(saved(db)) + caplog.text + "".join(capfd.readouterr())
     assert "203.0.113.9" not in kept and "iPhone" not in kept
-    assert "GET /rates" in caplog.text
+
+
+@pytest.mark.parametrize("line", [
+    "GET /rates HTTP/1.1", "GET /stats?days=30 HTTP/1.1", "GET /stats?days=/usage HTTP/1.1", 'GET /stats?"POST /usage HTTP/1.1',
+    '\x1b[33mGET /stats?x="POST /usage HTTP/1.1\x1b[0m', "GET /usage HTTP/1.1", "POST /usages HTTP/1.1",
+])
+def test_other_requests_stay_in_the_log(caplog, line):
+    caplog.set_level(logging.DEBUG)
+    text = f'203.0.113.9 - - [29/Dec/2026 12:00:00] "{line}" 401 -'
+    logging.getLogger("werkzeug").info(text)
+    assert caplog.messages == [text]
 
 
 # ── Limits ──────────────────────────────────────────────────────
@@ -334,7 +388,11 @@ def test_stats_compare_two_periods(client, db, monkeypatch):
         "days": 7, "from": "2026-12-23", "to": "2026-12-29", "since": "2026-12-15",
         "visits_by_day": {"2026-12-23": 2, "2026-12-29": 3},
         "current": {"visit": {"all": [5, 0]}, "hour": {"12": [5, 0]}, "page": {"rates": [0, 50]}},
-        "previous": {"visit": {"all": [5, 0]}, "hour": {"12": [5, 0]}, "page": {"rates": [0, 50]}},
+        "compare": {  # without today: 22 to 28 December against 15 to 21 December
+            "from": "2026-12-15",
+            "full": {"visit": {"all": [6, 0]}, "hour": {"12": [6, 0]}, "page": {"rates": [0, 60]}},
+            "before": {"visit": {"all": [10, 0]}, "hour": {"12": [10, 0]}, "page": {"rates": [0, 100]}},
+        },
     }
     assert stats(client, query="").get_json()["current"]["visit"] == {"all": [19, 0]}
     assert stats(client, query="?days=90").get_json()["from"] == (TODAY - timedelta(days=89)).isoformat()
@@ -342,7 +400,21 @@ def test_stats_compare_two_periods(client, db, monkeypatch):
 
 def test_stats_before_anything_is_counted(client):
     body = stats(client).get_json()
-    assert (body["since"], body["visits_by_day"], body["current"], body["previous"]) == (None, {}, {}, {})
+    assert (body["since"], body["visits_by_day"], body["current"]) == (None, {}, {})
+    assert (body["compare"]["full"], body["compare"]["before"]) == ({}, {})
+
+
+def test_long_lists_are_shortened_without_losing_counts(client, db, monkeypatch):
+    for day in range(3):  # 400 different sites a day would be too many, so spread them over days
+        monkeypatch.setattr(time, "time", lambda: NOON - day * 86400)
+        for start in range(0, 180, 60):
+            send(client, [["site", f"d{day}n{n}.example"] for n in range(start, start + 60)])
+        send(client, [["site", "google.com"], ["site", "d0n0.example"], ["visit", "all"]])
+    monkeypatch.setattr(time, "time", lambda: NOON)
+    sites = stats(client).get_json()["current"]["site"]
+    assert len(sites) == usage.MAX_ITEMS + 1
+    assert (sites["google.com"], sites["d0n0.example"]) == ([3, 0], [4, 0])
+    assert sum(count for count, _ in sites.values()) == 3 * 182
 
 
 @pytest.mark.parametrize("days", ["", "8", "-7", "7 ", "x", "1e9"])
