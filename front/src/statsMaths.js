@@ -6,7 +6,7 @@ export const PAGE_NAMES = {
   about: 'About', privacy: 'Privacy', terms: 'Terms', notfound: 'Currency not found', other: 'Other',
 };
 export const TOOL_NAMES = {
-  convert: 'Converted a currency', fee_check: 'Checked a fee', sort: 'Sorted the rates', filter: 'Filtered the rates',
+  convert: 'Converted a currency', fee_check: 'Checked a fee', table: 'Used the rates table', sort: 'Sorted the rates', filter: 'Filtered the rates',
   export: 'Exported the rates', period: 'Changed a chart’s period', theme: 'Switched light or dark mode',
 };
 export const SOURCE_NAMES = { search: 'Search engines', social: 'Social sites', direct: 'Direct or unknown', other: 'Other sites' };
@@ -80,8 +80,8 @@ export const dailyVisits = ({ from, days, since, visits_by_day: byDay }) =>
   Array.from({ length: days }, (_, i) => addDays(from, i))
     .map(day => ({ day, visits: since && day >= since ? byDay[day] || 0 : null }));
 
-// The period before counts only when all of it was counted
-export const canCompare = ({ since, from, days }) => Boolean(since) && since <= addDays(from, -days);
+// Full days are compared with as many full days before them, and only when all of those were counted
+export const canCompare = ({ since, compare }) => Boolean(since) && since <= compare.from;
 
 // '+25%', or null when there are too few to say
 export function change(now, before) {
@@ -98,7 +98,12 @@ export function formatTime(value) {
   return `${Math.floor(s / 3600).toLocaleString('en-US')}h ${Math.floor((s % 3600) / 60)}m`;
 }
 
-export const formatShare = value => (value === null ? '—' : value > 0 && value < 0.005 ? '<1%' : `${Math.round(value * 100)}%`);
+export function formatShare(value) {
+  if (value === null) return '—';
+  if (value > 0 && value < 0.005) return '<1%';
+  if (value < 1 && value >= 0.995) return '>99%';
+  return `${Math.round(value * 100)}%`;
+}
 
 // '09' → '13'. Dubai has no summer time.
 export const dubaiHour = hour => String((Number(hour) + 4) % 24).padStart(2, '0');
@@ -111,16 +116,31 @@ const CHANGES = [
 ];
 
 // The biggest rise or fall for its size, or null when nothing moved by half or more
-function biggestChange(stats) {
+function bigChange(stats) {
   if (!canCompare(stats)) return null;
   const moves = CHANGES
-    .map(([name, get]) => ({ name, now: get(stats.current), before: get(stats.previous) }))
+    .map(([name, get]) => ({ name, now: get(stats.compare.full), before: get(stats.compare.before) }))
     .filter(({ now, before }) => Math.max(now, before) >= ENOUGH_COUNTS && Math.min(now, before) > 0)
     .map(move => ({ ...move, ratio: Math.max(move.now / move.before, move.before / move.now) }))
     .sort((a, b) => b.ratio - a.ratio);
   const top = moves[0];
   if (!top || top.ratio < 1.5) return null;
-  return `Biggest change: ${top.name} went from ${top.before} to ${top.now}.`;
+  return `A big change: ${top.name} went from ${top.before} to ${top.now} (without today).`;
+}
+
+// Says "most" only for more than half, and nothing when there is no clear answer
+function timeSentence(totals) {
+  const allTime = seconds(totals, 'page');
+  const [first, second, third] = pageTypes(totals).map(row => ({ ...row, share: share(row.time, allTime) || 0 }));
+  if (!allTime || first.item === 'other') return null;
+  const same = (a, b) => b !== undefined && formatShare(a.share) === formatShare(b.share);
+  const name = PAGE_NAMES[first.item];
+  if (!same(first, second)) {
+    return Math.round(first.share * 100) > 50 ? `People spend most of their time on ${name}: ${formatShare(first.share)}.`
+      : `${name} gets the most time: ${formatShare(first.share)}.`;
+  }
+  if (same(second, third) || second.item === 'other') return null;
+  return `${name} and ${PAGE_NAMES[second.item]} get the most time, about equal at ${formatShare(first.share)} each.`;
 }
 
 // Plain sentences, or an empty list when there have been too few visits
@@ -130,32 +150,32 @@ export function sentences(stats) {
   if (visits < ENOUGH_VISITS) return [];
   const result = [];
 
-  const [top] = pageTypes(current);
-  const allTime = seconds(current, 'page');
-  if (allTime > 0) result.push(`People spend most of their time on ${PAGE_NAMES[top.item]}: ${formatShare(share(top.time, allTime))} of all time.`);
+  const time = timeSentence(current);
+  if (time) result.push(time);
 
-  result.push(`${count(current, 'visit_tool', 'any')} of ${visits} visits used a tool.`);
+  const used = count(current, 'visit_tool', 'any');
+  if (used <= visits) result.push(`${used} of ${visits} visits used a tool.`);
 
-  const opened = count(current, 'visit_page', 'fees');
-  if (opened > 0) result.push(`Fee checker: ${count(current, 'visit_tool', 'fee_check')} of the ${opened} visits that opened it finished a check.`);
+  const opened  = count(current, 'visit_page', 'fees');
+  const checked = count(current, 'visit_tool', 'fee_check');
+  if (opened > 0 && checked <= opened) result.push(`Fee checker: ${checked} of the ${opened} visits that opened it finished a check.`);
 
-  const [source] = sources(current);
-  if (source) {
+  const [source, second] = sources(current);
+  if (source && source.count !== second?.count) {
     const where = { search: 'came from search engines', social: 'came from social sites', direct: 'came directly, or we can’t tell from where', other: 'came from other sites' }[source.item];
     result.push(`The largest group, ${source.count} of ${visits} visits, ${where}.`);
   }
 
-  const moved = biggestChange(stats);
+  const moved = bigChange(stats);
   if (moved) result.push(moved);
   return result;
 }
 
-export function toCSV({ current, previous }) {
-  const lines = ['what,item,count,seconds,count before,seconds before'];
-  [...new Set([...Object.keys(current), ...Object.keys(previous)])].sort().forEach(metric => {
-    [...new Set([...Object.keys(current[metric] || {}), ...Object.keys(previous[metric] || {})])].sort().forEach(item => {
-      lines.push([metric, item, ...(current[metric]?.[item] || [0, 0]), ...(previous[metric]?.[item] || [0, 0])].join(','));
-    });
-  });
+export function toCSV({ current, compare }) {
+  const parts = [current, compare.full, compare.before];
+  const keys  = get => [...new Set(parts.flatMap(part => Object.keys(get(part) || {})))].sort();
+  const lines = ['what,item,count,seconds,count in full days,seconds in full days,count before,seconds before'];
+  keys(part => part).forEach(metric => keys(part => part[metric]).forEach(item =>
+    lines.push([metric, item, ...parts.flatMap(part => part[metric]?.[item] || [0, 0])].join(','))));
   return lines.join('\r\n');
 }

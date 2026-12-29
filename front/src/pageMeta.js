@@ -75,6 +75,13 @@ const FIXED = {
   },
 };
 
+// The owner's dashboard, kept out of search results
+const STATS = {
+  path: '/stats', noindex: true,
+  title: 'Site stats | FX Ping',
+  description: 'How FX Ping is used, for the owner of the site.',
+};
+
 // ── Posts ───────────────────────────────────────────────────────────────────
 // Only for posts whose own title or excerpt is too long, or too short to say enough
 const POSTS = {
@@ -183,6 +190,7 @@ export function metaFor(pathname, state) {
     page = post && postMeta(post);
   }
   const fixed = path.toLowerCase();
+  if (fixed === STATS.path) page = STATS;
   page = page || (FIXED[fixed] ? { path: fixed, ...FIXED[fixed] } : { path: '/', ...FIXED['/'] });
   return { type: 'website', keywords: KEYWORDS, ...page, url: SITE + page.path };
 }
@@ -194,6 +202,7 @@ export function allPages() {
   const updated = { '/': 'daily', '/rates': 'daily', '/blog': newest };
   return [
     ...Object.keys(FIXED).map(path => ({ path, listed: true, updated: updated[path] })),
+    { path: STATS.path, listed: false },
     ...blogPosts.map(post => ({ path: `/blog/${post.slug}`, listed: true, updated: post.date })),
     ...Object.keys(currencyMapping).sort().map(code => ({ path: `/currency/${code}`, listed: hasRate(code), updated: 'daily' })),
   ];

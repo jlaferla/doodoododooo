@@ -3,7 +3,7 @@
 // Send only what is listed here: never amounts, margins, rates, dates or anything typed.
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { countAction, countPage } from './usage';
+import { countAction, countPage, isStats } from './usage';
 
 // Silent on other hosts and when the tag is missing or blocked. Never throws.
 function send(...args) {
@@ -42,7 +42,7 @@ export function PageViews() {
   useEffect(() => later(() => {
     if (window.location.pathname !== pathname) return;
     countPage(pathname); // first, as it reads the landing address that trackPage replaces
-    if (pathname !== '/stats') trackPage(); // the owner's dashboard
+    if (!isStats(pathname)) trackPage();
   }), [pathname]);
   return null;
 }

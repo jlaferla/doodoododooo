@@ -31,11 +31,12 @@ afterEach(() => {
 });
 
 // A fresh load of the site
-function visitFrom({ host = 'fxping.co', referrer = '', type = 'navigate', landing = '/', width = 1280 }) {
+function visitFrom({ host = 'fxping.co', referrer = '', type = 'navigate', landing = '/', width = 1280, discarded }) {
   delete window.location;
   window.location = { hostname: host, href: `https://${host}${landing}` };
   window.fxpingPage = { page_location: `https://${host}${landing}`, page_referrer: referrer };
   window.innerWidth = width;
+  Object.defineProperty(document, 'wasDiscarded', { configurable: true, value: discarded });
   Object.defineProperty(document, 'referrer', { configurable: true, value: referrer });
   performance.getEntriesByType = () => [{ type }];
   jest.resetModules();
@@ -79,6 +80,8 @@ test.each(['a b', '1000', '%3Cb%3E', 'x'.repeat(31), ''])('utm_source %s is left
 
 test.each([
   ['a reload', { type: 'reload', referrer: 'https://google.com/' }],
+  ['the back button, or a restored tab,', { type: 'back_forward', referrer: 'https://google.com/' }],
+  ['a tab the browser had put away', { discarded: true, referrer: 'https://google.com/' }],
   ['a new tab from our own site', { referrer: 'https://www.fxping.co/rates' }],
 ])('%s is not a visit, but its pages count', (_, load) => {
   visitFrom(load);
@@ -89,7 +92,7 @@ test.each([
 });
 
 test('pages, steps between them, and each kind of page once per visit', () => {
-  ['/', '/currency/gbp', '/currency/JPY', '/blog', '/blog/what-is-fx-margin', '/stats', '/about/', '/currency/1000', '/']
+  ['/', '/Currency/gbp', '/currency/JPY', '/blog', '/blog/what-is-fx-margin', '/stats', '/about/', '/currency/1000', '/']
     .forEach(path => usage.countPage(path));
   leave();
   expect(only('page').flat()).toEqual(['convert', 'chart:GBP', 'chart:JPY', 'guides', 'post:what-is-fx-margin', 'about', 'notfound', 'convert']);
@@ -266,9 +269,10 @@ describe('silence', () => {
     expect(beacon).not.toHaveBeenCalled();
   });
 
-  test('on the dashboard', () => {
-    visitFrom({ landing: '/stats' });
-    usage.countPage('/stats');
+  test.each(['/stats', '/stats/', '/Stats'])('on the dashboard, at %s', path => {
+    visitFrom({ landing: path });
+    expect(usage.isStats(path)).toBe(true);
+    usage.countPage(path);
     wait(5 * MINUTE);
     leave();
     expect(beacon).not.toHaveBeenCalled();

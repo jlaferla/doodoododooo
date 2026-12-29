@@ -13,7 +13,7 @@ function PrivacyPolicy() {
         cookies and your IP address to do this.
         See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses this information</a>.
         We set it up to leave out the amounts and margins you type.
-        We also keep our own simple counts of visits and which tools people use, without cookies.
+        We also keep our own simple daily counts, such as visits, time on pages and type of device, without cookies.
       </p>
 
       <h2>Your settings</h2>

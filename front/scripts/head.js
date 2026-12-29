@@ -10,7 +10,7 @@ function swap(html, pattern, text) {
 }
 const setMeta = (html, name, value) => swap(html, new RegExp(`(<meta (?:name|property)="${name}" content=")[^"]*(")`), escape(value));
 
-function withHead(html, { title, description, keywords, url, type, jsonLd }) {
+function withHead(html, { title, description, keywords, url, type, jsonLd, noindex }) {
   let page = swap(html, /(<title>)[^<]*(<\/title>)/, escape(title));
   page = swap(page, /(<link rel="canonical" href=")[^"]*(")/, escape(url));
   const tags = {
@@ -19,6 +19,7 @@ function withHead(html, { title, description, keywords, url, type, jsonLd }) {
     'twitter:url': url, 'twitter:title': title, 'twitter:description': description,
   };
   for (const name in tags) page = setMeta(page, name, tags[name]);
+  if (noindex) page = swap(page, /()(<\/head>)/, '<meta name="robots" content="noindex, nofollow">');
   if (!jsonLd) return page;
   const data = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
   return swap(page, /()(<\/head>)/, `<script type="application/ld+json" id="page-ld">${data}</script>`);

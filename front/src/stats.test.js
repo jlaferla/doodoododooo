@@ -16,12 +16,13 @@ const CURRENT = {
   entry: { rates: [22, 0] }, step: { 'rates>chart': [7, 0] }, zone: { 'America/New_York': [4, 0] }, hour: { '09': [11, 0], 21: [4, 0] },
   site: { direct: [10, 0], 'google.com': [14, 0], 'duckduckgo.com': [6, 0], 'reddit.com': [4, 0], 'example.com': [6, 0] },
 };
-const PREVIOUS = { visit: { all: [32, 0] }, visit_page: { fees: [12, 0], rates: [24, 0] }, page: { rates: [40, 3200] } };
+const FULL = { ...CURRENT, visit: { all: [38, 0] }, page: { rates: [57, 3800] }, partner: { converter: [2, 0] } };
+const BEFORE = { visit: { all: [32, 0] }, visit_page: { fees: [12, 0], rates: [24, 0] }, page: { rates: [40, 3200] } };
 const STATS = {
   days: 7, from: '2026-12-23', to: '2026-12-29', since: '2026-12-01', visits_by_day: { '2026-12-23': 15, '2026-12-29': 25 },
-  current: CURRENT, previous: PREVIOUS,
+  current: CURRENT, compare: { from: '2026-12-15', full: FULL, before: BEFORE },
 };
-const EMPTY = { days: 30, from: '2026-11-30', to: '2026-12-29', since: null, visits_by_day: {}, current: {}, previous: {} };
+const EMPTY = { days: 30, from: '2026-11-30', to: '2026-12-29', since: null, visits_by_day: {}, current: {}, compare: { from: '2026-10-30', full: {}, before: {} } };
 
 describe('the numbers', () => {
   test('headlines', () => {
@@ -63,8 +64,8 @@ describe('the numbers', () => {
   });
 
   test('two periods are compared only when both were counted in full', () => {
-    expect(canCompare({ ...STATS, since: '2026-12-16' })).toBe(true);
-    expect(canCompare({ ...STATS, since: '2026-12-17' })).toBe(false);
+    expect(canCompare({ ...STATS, since: '2026-12-15' })).toBe(true);
+    expect(canCompare({ ...STATS, since: '2026-12-16' })).toBe(false);
     expect(canCompare(EMPTY)).toBe(false);
     expect([change(40, 32), change(16, 32), change(32, 32), change(5, 4), change(5, 0)]).toEqual(['+25%', '−50%', 'the same', null, null]);
   });
@@ -77,22 +78,49 @@ describe('the numbers', () => {
 
   test('sentences', () => {
     expect(sentences(STATS)).toEqual([
-      'People spend most of their time on Rates: 41% of all time.',
+      'Rates gets the most time: 41%.',
       '18 of 40 visits used a tool.',
       'Fee checker: 12 of the 30 visits that opened it finished a check.',
       'The largest group, 20 of 40 visits, came from search engines.',
-      'Biggest change: visits that opened Fee checker went from 12 to 30.',
+      'A big change: visits that opened Fee checker went from 12 to 30 (without today).',
     ]);
     expect(sentences({ ...STATS, since: '2026-12-20' })).toHaveLength(4);
-    expect(sentences({ ...STATS, previous: CURRENT })).toHaveLength(4);
+    expect(sentences({ ...STATS, compare: { ...STATS.compare, before: FULL } })).toHaveLength(4);
     expect(sentences({ ...STATS, current: { ...CURRENT, visit: { all: [19, 0] } } })).toEqual([]);
-    expect(sentences({ ...STATS, current: { visit: { all: [20, 0] } }, previous: {} })).toEqual(['0 of 20 visits used a tool.']);
+    expect(sentences({ ...STATS, current: { visit: { all: [20, 0] } }, compare: EMPTY.compare })).toEqual(['0 of 20 visits used a tool.']);
     expect(sentences(EMPTY)).toEqual([]);
   });
 
+  // [page, seconds] of 100 seconds
+  test.each([
+    ['more than half', [['rates', 62], ['fees', 38]], 'People spend most of their time on Rates: 62%.'],
+    ['less than half', [['rates', 34], ['fees', 33], ['convert', 33]], 'Rates gets the most time: 34%.'],
+    ['half, rounded', [['rates', 50.4], ['fees', 49.6]], 'Rates and Fee checker get the most time, about equal at 50% each.'],
+    ['just half', [['rates', 50], ['fees', 30], ['convert', 20]], 'Rates gets the most time: 50%.'],
+    ['two equal', [['fees', 40], ['rates', 40], ['convert', 20]], 'Fee checker and Rates get the most time, about equal at 40% each.'],
+    ['three equal', [['fees', 30], ['rates', 30], ['convert', 30], ['about', 10]], null],
+    ['nearly all', [['rates', 99.8], ['fees', 0.2]], 'People spend most of their time on Rates: >99%.'],
+    ['one page', [['rates', 100]], 'People spend most of their time on Rates: 100%.'],
+    ['unnamed pages', [['other', 60], ['rates', 40]], null],
+    ['no time', [['rates', 0], ['fees', 0]], null],
+  ])('time: %s', (_, times, expected) => {
+    const current = { visit: { all: [20, 0] }, page: Object.fromEntries(times.map(([page, s]) => [page, [1, s * 10]])) };
+    const found = sentences({ ...EMPTY, current }).filter(text => /time/.test(text));
+    expect(found).toEqual(expected ? [expected] : []);
+  });
+
+  test('no sentence claims more than the numbers show', () => {
+    const with_ = extra => sentences({ ...EMPTY, current: { visit: { all: [20, 0] }, ...extra } });
+    expect(with_({ site: { direct: [10, 0], 'google.com': [10, 0] } })).toEqual(['0 of 20 visits used a tool.']);
+    // Counts saved on different days can cross the edge of a period
+    expect(with_({ visit_tool: { any: [21, 0], fee_check: [3, 0] }, visit_page: { fees: [2, 0] } })).toEqual([]);
+  });
+
   test('CSV', () => {
-    expect(toCSV({ current: { page: { rates: [5, 60] } }, previous: { page: { fees: [1, 2], rates: [3, 4] }, visit: { all: [2, 0] } } }).split('\r\n')).toEqual([
-      'what,item,count,seconds,count before,seconds before', 'page,fees,0,0,1,2', 'page,rates,5,60,3,4', 'visit,all,0,0,2,0',
+    const compare = { full: { page: { rates: [4, 50] } }, before: { page: { fees: [1, 2], rates: [3, 4] }, visit: { all: [2, 0] } } };
+    expect(toCSV({ current: { page: { rates: [5, 60] } }, compare }).split('\r\n')).toEqual([
+      'what,item,count,seconds,count in full days,seconds in full days,count before,seconds before',
+      'page,fees,0,0,0,0,1,2', 'page,rates,5,60,4,50,3,4', 'visit,all,0,0,0,0,2,0',
     ]);
   });
 });
@@ -129,11 +157,13 @@ describe('the dashboard', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
       'In short', 'The main numbers', 'Visits per day', 'Where time goes', 'What people do', 'How they move', 'Where they come from']);
     const visits = screen.getByText('Visits', { selector: 'dt' }).parentElement;
-    expect(visits).toHaveTextContent('Visits4032 before, +25%');
+    expect(visits).toHaveTextContent('Visits4038, was 32 (+19%)');
     const table = screen.getAllByRole('table').find(t => within(t).queryByText('Charts'));
     expect(within(table).getAllByRole('row')[3]).toHaveTextContent('Charts20%33m 20s103m 20s');
-    expect(screen.getByRole('img', { name: /^Column chart. 40 visits from 23 Dec 2026 to 29 Dec 2026. Busiest day: 29 Dec 2026, with 25./ })).toBeInTheDocument();
-    expect(screen.getByText('Busiest hour: 09:00 UTC, 13:00 in Dubai, with 11 visits.')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Column chart. 40 visits from 23 Dec 2026 to 29 Dec 2026. Most in one day: 25, on 29 Dec 2026./ })).toBeInTheDocument();
+    expect(screen.getByText('Most visits in one hour of the day: 11, from 09:00 UTC, 13:00 in Dubai.')).toBeInTheDocument();
+    expect(screen.getByText(/The small figures leave out today: the last 7 full days, and the 7 before them./)).toBeInTheDocument();
+    expect(screen.getByText('Each pair counts once per visit.')).toBeInTheDocument();
     expect(screen.getByText('USD → EUR')).toBeInTheDocument();
     expect(screen.getByText('Rates → Charts')).toBeInTheDocument();
     expect(screen.getByText('America/New York')).toBeInTheDocument();
@@ -204,21 +234,30 @@ describe('the dashboard', () => {
     await open();
     expect(await screen.findByText(/too few visits in this period/)).toBeInTheDocument();
     expect(screen.getByText(/Counting began on 28 Dec 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/Changes appear once there are 30 earlier days/)).toBeInTheDocument();
+    expect(screen.getByText(/Changes appear once 60 full days have been counted/)).toBeInTheDocument();
     expect(document.querySelector('main').textContent).not.toMatch(/NaN|Infinity|undefined|null/);
   });
 
-  test('is hidden from search engines and from Google Analytics, and not linked', async () => {
+  test('a period without visits has no empty charts or tables', async () => {
+    answer.body = { ...STATS, visits_by_day: {}, current: {}, compare: EMPTY.compare };
+    await open();
+    signIn();
+    expect(await screen.findAllByText('No visits in this period.')).toHaveLength(2);
+    expect(screen.getByText('No pages were opened in this period.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText('Show as a table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /chart/ })).not.toBeInTheDocument();
+  });
+
+  test('is not counted by Google Analytics, and not linked', async () => {
     window.history.pushState(null, '', '/stats');
     window.fxpingPage = { page_location: 'https://fxping.co/stats', page_referrer: '' };
     const { unmount } = await open();
-    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     expect(window['ga-disable-G-5RN2X8MD4P']).toBe(true);
     expect(document.querySelector('a[href*="stats"]')).toBe(null);
     await act(() => new Promise(done => setTimeout(done, 20)));
     expect(window.fxpingPage.page_location).toBe('https://fxping.co/stats'); // unchanged: no page view was made
     unmount();
-    expect(document.querySelector('meta[name="robots"]')).toBe(null);
     expect(window['ga-disable-G-5RN2X8MD4P']).toBeUndefined();
     delete window.fxpingPage;
     window.history.pushState(null, '', '/');

@@ -88,23 +88,30 @@ test('the page loads the tag once, after the set-up', () => {
 test('our own counts follow the same pages and actions, plus sorting, filtering and the theme', async () => {
   navigator.sendBeacon = jest.fn(() => true);
   await visit('/rates?base=USD&amount=98765&margin=4.321&utm_source=news');
+  type('Find a currency', 'yen');
+  type('Find a currency', '');
+  type('Amount', '55555');
+  type('Margin, %', '7.7');
+  fireEvent.click(document.getElementById('base'));
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'GBP' } });
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
   fireEvent.click(screen.getByRole('button', { name: 'Rate' }));
   fireEvent.click(screen.getByRole('button', { name: 'Rate' }));
   fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
   fireEvent.change(screen.getByLabelText('Rate', { selector: 'input' }), { target: { value: '77' } });
   fireEvent.click(screen.getByRole('button', { name: /dark mode/ }));
   await follow('Convert');
-  type('Amount', '55555');
+  type('Amount', '66666');
   await settle(3000);
   window.dispatchEvent(new Event('pagehide'));
   const own = navigator.sendBeacon.mock.calls.flatMap(([, body]) => JSON.parse(body).events);
   delete navigator.sendBeacon;
   expect(own.filter(([metric]) => !['device', 'site', 'zone', 'time'].includes(metric))).toEqual([
     ['visit', 'all'], ['campaign', 'news'], ['entry', 'rates'], ['page', 'rates'], ['visit_page', 'rates'],
-    ['visit_tool', 'sort'], ['visit_tool', 'any'], ['visit_tool', 'filter'], ['visit_tool', 'theme'],
-    ['step', 'rates>convert'], ['page', 'convert'], ['visit_page', 'convert'], ['convert', 'USD-EUR'], ['visit_tool', 'convert'],
+    ['visit_tool', 'table'], ['visit_tool', 'any'], ['visit_tool', 'sort'], ['visit_tool', 'filter'], ['visit_tool', 'theme'],
+    ['step', 'rates>convert'], ['page', 'convert'], ['visit_page', 'convert'], ['convert', 'GBP-EUR'], ['visit_tool', 'convert'],
   ]);
-  expect(JSON.stringify(own)).not.toMatch(/98765|4\.321|77|55555/);
+  expect(JSON.stringify(own)).not.toMatch(/98765|4\.321|7\.?7|yen|55555|66666/);
   expect(events().map(params => Object.keys(params))).toHaveLength(3); // to Google: two page views and one conversion
 });
 
@@ -234,6 +241,16 @@ const LISTEN = `
   window.onpopstate = () => seen('handler');
   window.onhashchange = () => seen('hash handler');
   addEventListener('scroll', () => seen('scroll'));`;
+
+test.each([['/stats', true], ['/stats/', true], ['/Stats', true], ['/statsx', undefined], ['/rates', undefined]])(
+  "Google's own switch at %s", async (path, off) => {
+    await visit(path);
+    if (off) await screen.findByLabelText('Password');
+    expect(window['ga-disable-G-5RN2X8MD4P']).toBe(off);
+    expect(HTML.indexOf('ga-disable')).toBeLessThan(HTML.indexOf("window.gtag('config'"));
+    expect(events('page_view')).toHaveLength(off ? 0 : 1);
+    delete window['ga-disable-G-5RN2X8MD4P'];
+  });
 
 describe('listening for back and forward', () => {
   test.each([

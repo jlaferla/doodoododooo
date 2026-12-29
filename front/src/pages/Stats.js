@@ -66,7 +66,8 @@ function Bars({ title, rows, names, top = 8, empty = 'None yet.', children }) {
 
 // Columns with the same numbers in a table underneath. A null value was not counted.
 function Columns({ columns, summary, axis, head }) {
-  const most = Math.max(...columns.map(c => c.value || 0), 1);
+  const most = Math.max(...columns.map(c => c.value || 0));
+  if (!most) return <p className="muted">No visits in this period.</p>;
   return (
     <div>
       <div className="st-columns" role="img" aria-label={summary}>
@@ -94,27 +95,29 @@ function Columns({ columns, summary, axis, head }) {
   );
 }
 
-const Headline = ({ label, value, before, moved }) => (
+// `full` and `before` are the full days and those before them
+const Headline = ({ label, value, full, before, moved }) => (
   <div className="st-headline">
     <dt>{label}</dt>
     <dd className="st-value">{value}</dd>
-    <dd className="muted small">{before === null ? '\u00a0' : <>{before} before{moved && <>, <strong>{moved}</strong></>}</>}</dd>
+    <dd className="muted small">{before === null ? '\u00a0' : <>{full}, was {before}{moved && <> (<strong>{moved}</strong>)</>}</>}</dd>
   </div>
 );
 
 function Headlines({ stats }) {
   const now    = headlines(stats.current);
-  const before = canCompare(stats) ? headlines(stats.previous) : null;
+  const full   = headlines(stats.compare.full);
+  const before = canCompare(stats) ? headlines(stats.compare.before) : null;
   const one    = value => (value === null ? '—' : value.toFixed(1));
   // Averages and shares say little before there are enough visits, so only counts get a percentage
   return (
     <dl className="st-headlines">
-      <Headline label="Visits" value={n(now.visits)} before={before && n(before.visits)} moved={before && change(now.visits, before.visits)} />
-      <Headline label="Pages per visit" value={one(now.pagesPerVisit)} before={before && one(before.pagesPerVisit)} />
-      <Headline label="Time per visit" value={formatTime(now.timePerVisit)} before={before && formatTime(before.timePerVisit)} />
-      <Headline label="Visits that used a tool" value={formatShare(now.toolShare)} before={before && formatShare(before.toolShare)} />
-      <Headline label="Partner link clicks" value={n(now.partner)} before={before && n(before.partner)} moved={before && change(now.partner, before.partner)} />
-      <Headline label="Clicks per 100 visits" value={one(now.partnerPer100)} before={before && one(before.partnerPer100)} />
+      <Headline label="Visits" value={n(now.visits)} full={n(full.visits)} before={before && n(before.visits)} moved={before && change(full.visits, before.visits)} />
+      <Headline label="Pages per visit" value={one(now.pagesPerVisit)} full={one(full.pagesPerVisit)} before={before && one(before.pagesPerVisit)} />
+      <Headline label="Time per visit" value={formatTime(now.timePerVisit)} full={formatTime(full.timePerVisit)} before={before && formatTime(before.timePerVisit)} />
+      <Headline label="Visits that used a tool" value={formatShare(now.toolShare)} full={formatShare(full.toolShare)} before={before && formatShare(before.toolShare)} />
+      <Headline label="Partner link clicks" value={n(now.partner)} full={n(full.partner)} before={before && n(before.partner)} moved={before && change(full.partner, before.partner)} />
+      <Headline label="Clicks per 100 visits" value={one(now.partnerPer100)} full={one(full.partnerPer100)} before={before && one(before.partnerPer100)} />
     </dl>
   );
 }
@@ -126,9 +129,9 @@ function VisitsChart({ stats }) {
   return (
     <section className="st-section">
       <h2>Visits per day</h2>
-      {days[0].visits === null && <p className="muted">Counting began on {formatDate(stats.since)}. Striped days were not counted.</p>}
+      {total > 0 && days[0].visits === null && <p className="muted">Counting began on {formatDate(stats.since)}. Striped days were not counted.</p>}
       <Columns head={['Day', 'Visits']}
-        summary={`Column chart. ${plural(total, 'visit')} from ${formatDate(stats.from)} to ${formatDate(stats.to)}. Busiest day: ${formatDate(best.day)}, with ${n(best.visits || 0)}.`}
+        summary={`Column chart. ${plural(total, 'visit')} from ${formatDate(stats.from)} to ${formatDate(stats.to)}. Most in one day: ${n(best.visits || 0)}, on ${formatDate(best.day)}.`}
         columns={days.map(({ day, visits }) => ({ key: day, value: visits, labels: [formatDate(day)] }))}
         axis={<p className="st-axis"><span>{formatDate(stats.from)}</span><span>Today so far</span></p>} />
     </section>
@@ -158,7 +161,8 @@ function TimeTable({ totals }) {
     <section className="st-section">
       <h2>Where time goes</h2>
       <p className="muted">Time counts only while the page is on screen and someone was active in the last 5 minutes.</p>
-      <table className="table st-time">{head('Page')}<tbody>{rows.map(row => line(row, PAGE_NAMES[row.item]))}</tbody></table>
+      {rows.length === 0 ? <p>No pages were opened in this period.</p>
+        : <table className="table st-time">{head('Page')}<tbody>{rows.map(row => line(row, PAGE_NAMES[row.item]))}</tbody></table>}
       {single.length > 0 && (
         <table className="table st-time">{head('Single charts and articles')}<tbody>{single.map(row => line(row, pageName(row.item)))}</tbody></table>
       )}
@@ -170,11 +174,11 @@ function Hours({ totals }) {
   const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
   const [top] = ranked(totals, 'hour');
   const at = hour => `${hour}:00`;
-  const summary = top ? `Busiest hour: ${at(top.item)} UTC, ${at(dubaiHour(top.item))} in Dubai, with ${plural(top.count, 'visit')}.` : 'No visits yet.';
+  const summary = top ? `Most visits in one hour of the day: ${n(top.count)}, from ${at(top.item)} UTC, ${at(dubaiHour(top.item))} in Dubai.` : 'No visits yet.';
   return (
     <section className="st-block st-wide">
       <h3>Busiest hours</h3>
-      <p className="muted">{summary}</p>
+      {top && <p className="muted">{summary}</p>}
       <Columns head={['Hour, UTC', 'Hour, Dubai', 'Visits']} summary={`Column chart of visits by the hour they began. ${summary}`}
         columns={hours.map(hour => ({ key: hour, value: count(totals, 'hour', hour), labels: [at(hour), at(dubaiHour(hour))] }))}
         axis={<>
@@ -202,7 +206,8 @@ function Dashboard({ stats }) {
         <h2>The main numbers</h2>
         <p className="muted">
           These are visits, not people: someone who comes back tomorrow counts again.
-          {!canCompare(stats) && ` Changes appear once there are ${stats.days} earlier days to compare with.`}
+          {canCompare(stats) ? ` The small figures leave out today: the last ${stats.days} full days, and the ${stats.days} before them.`
+            : ` Changes appear once ${2 * stats.days} full days have been counted.`}
         </p>
         <Headlines stats={stats} />
       </section>
@@ -211,8 +216,12 @@ function Dashboard({ stats }) {
       <section className="st-section">
         <h2>What people do</h2>
         <div className="st-grid">
-          <Bars title="Visits that used each tool" rows={tools} names={TOOL_NAMES} />
-          <Bars title="Pairs converted" rows={ranked(current, 'convert')} names={arrow} />
+          <Bars title="Visits that used each tool" rows={tools} names={TOOL_NAMES}>
+            <p className="muted small">The rates table: search, currency, amount or margin.</p>
+          </Bars>
+          <Bars title="Pairs converted" rows={ranked(current, 'convert')} names={arrow}>
+            <p className="muted small">Each pair counts once per visit.</p>
+          </Bars>
           <Bars title="Pairs checked for fees" rows={ranked(current, 'check')} names={arrow} />
           <Bars title="Pairs charted" rows={ranked(current, 'chart')} names={arrow} />
           <Bars title="Fees people found" rows={ranked(current, 'fee_band')} />
@@ -259,25 +268,16 @@ function SignIn({ onPassword, wrong }) {
   );
 }
 
-function usePrivatePage() {
+// Google's own switch, for as long as this page is open. public/index.html has it for arriving here directly.
+function useUncounted() {
   useEffect(() => {
-    const title = document.title;
-    document.title = 'Site stats | FX Ping';
-    const robots = document.createElement('meta');
-    robots.name = 'robots';
-    robots.content = 'noindex, nofollow';
-    document.head.appendChild(robots);
-    window['ga-disable-G-5RN2X8MD4P'] = true; // Google's own switch, for as long as this page is open
-    return () => {
-      document.title = title;
-      robots.remove();
-      delete window['ga-disable-G-5RN2X8MD4P'];
-    };
+    window['ga-disable-G-5RN2X8MD4P'] = true;
+    return () => { delete window['ga-disable-G-5RN2X8MD4P']; };
   }, []);
 }
 
 export default function Stats() {
-  usePrivatePage();
+  useUncounted();
   const [days, setDays] = useState(30);
   const [password, setPassword] = useState(session.get);
   const [tries, setTries] = useState(0); // so that the same password can be tried again

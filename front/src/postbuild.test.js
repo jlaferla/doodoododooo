@@ -54,6 +54,7 @@ test('every page is served with its own head, and the rest unchanged', () => {
       expect(['url', 'title', 'description'].map(name => meta(`${kind}:${name}`))).toEqual([url, title, description]));
     const data = [...html.matchAll(/<script type="application\/ld\+json" id="page-ld">([^<]*)<\/script>/g)].map(match => JSON.parse(match[1]));
     expect(data).toEqual(jsonLd ? [jsonLd] : []);
+    expect(html.includes('<meta name="robots" content="noindex, nofollow">')).toBe(address === '/stats');
     expect(html.slice(html.indexOf('</head>'))).toBe(body);
   }
 });
@@ -89,6 +90,7 @@ test('the sitemap lists real pages with real dates', () => {
   expect(dates['/rates']).toMatch(/^\d{4}-\d\d-\d\d$/);
   expect(dates['/currency/GBP']).toBe(dates['/rates']);
   expect(dates['/about']).toBeUndefined();
+  expect(dates).not.toHaveProperty('/stats');
   ['HRK', 'BGN', 'VEF'].forEach(code => expect(dates).not.toHaveProperty(`/currency/${code}`));
   expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://fxping.co/sitemap.xml');
 });

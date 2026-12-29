@@ -4,6 +4,7 @@ import currencyMapping from './currencyMapping.json';
 import { load } from './storage';
 import { API } from './useLoad';
 
+export const isStats = pathname => /^\/stats\/*$/i.test(pathname); // the owner's dashboard, never counted
 export const DONT_COUNT = 'fxping_dont_count'; // '1' in the owner's browsers, set on /stats
 
 const FIRST_SEND = 10 * 1000;
@@ -34,7 +35,7 @@ const STATIC = { '/': 'convert', '/rates': 'rates', '/fee-checker': 'fees', '/bl
 
 // '/currency/gbp' → { key: 'chart:GBP', type: 'chart' }. Null for pages that aren't counted.
 export function pageOf(pathname) {
-  const path = pathname.replace(/(.)\/+$/, '$1');
+  const path = pathname.toLowerCase().replace(/(.)\/+$/, '$1');
   const [, folder, name = ''] = path.split('/');
   if (folder === 'currency') {
     const code = name.toUpperCase();
@@ -100,8 +101,9 @@ const describeVisit = quietly(() => {
 
 function start(first) {
   started = true;
-  const reloaded = performance.getEntriesByType?.('navigation')[0]?.type === 'reload';
-  isVisit = !reloaded && hostOf(document.referrer) !== 'fxping.co';
+  // Coming back with the back button or in a restored tab goes on with an earlier visit, as a reload does
+  const again = document.wasDiscarded || ['reload', 'back_forward'].includes(performance.getEntriesByType?.('navigation')[0]?.type);
+  isVisit = !again && hostOf(document.referrer) !== 'fxping.co';
   if (isVisit) {
     describeVisit();
     add('entry', first.type);

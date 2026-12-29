@@ -126,6 +126,9 @@
           });
         } catch (e) { /* the page works without it */ }
 
+        // Google's own switch, so the owner's dashboard isn't counted
+        if (/^\/stats\/*$/i.test(window.location.pathname)) window['ga-disable-G-5RN2X8MD4P'] = true;
+
         window.gtag('js', new Date());
         window.gtag('set', window.fxpingPage); // not in 'config', which later 'set' calls could not update
         window.gtag('config', 'G-5RN2X8MD4P', { send_page_view: false });
