@@ -292,6 +292,7 @@ export default function MarginCalculator() {
                     alt="Wise"
                   />
                 </a>
+                <p className="partner-note">Partner link. We may earn a commission.</p>
               </div>
             )}
 
