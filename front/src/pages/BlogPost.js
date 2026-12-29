@@ -2,13 +2,9 @@
 import React, { useEffect } from 'react';
 import { Link, useParams, Navigate } from 'react-router-dom';
 import { blogPosts, getPost } from '../blogPosts';
+import { formatDate } from '../fx';
+import { Band } from '../ui';
 import './Blog.css';
-
-function formatDate(dateStr) {
-  return new Date(dateStr).toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric'
-  });
-}
 
 // Simple markdown-lite renderer: ## headings, **bold**, bullet lists, blank lines → paragraphs
 function renderContent(text) {
@@ -25,7 +21,7 @@ function renderContent(text) {
     // H2
     if (line.startsWith('## ')) {
       elements.push(
-        <h2 key={keyIdx++} className="bp-h2">{line.slice(3)}</h2>
+        <h2 key={keyIdx++}>{line.slice(3)}</h2>
       );
       i++;
       continue;
@@ -39,7 +35,7 @@ function renderContent(text) {
         i++;
       }
       elements.push(
-        <ul key={keyIdx++} className="bp-list">
+        <ul key={keyIdx++}>
           {items.map((item, j) => (
             <li key={j}>{renderInline(item)}</li>
           ))}
@@ -63,7 +59,7 @@ function renderContent(text) {
     if (paraLines.length > 0) {
       const text = paraLines.join(' ');
       elements.push(
-        <p key={keyIdx++} className="bp-p">{renderInline(text)}</p>
+        <p key={keyIdx++}>{renderInline(text)}</p>
       );
     }
   }
@@ -72,8 +68,8 @@ function renderContent(text) {
 }
 
 function renderInline(text) {
-  // Handle **bold** and *italic*
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  // Handle **bold**, *italic* and [links](https://…)
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={i}>{part.slice(2, -2)}</strong>;
@@ -81,6 +77,8 @@ function renderInline(text) {
     if (part.startsWith('*') && part.endsWith('*')) {
       return <em key={i}>{part.slice(1, -1)}</em>;
     }
+    const link = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+    if (link) return <a key={i} href={link[2]}>{link[1]}</a>;
     return part;
   });
 }
@@ -100,76 +98,42 @@ export default function BlogPost() {
   const nextPost = currentIdx < blogPosts.length - 1 ? blogPosts[currentIdx + 1] : null;
 
   return (
-    <div className="bp-page">
-      {/* Back to blog */}
-      <div className="bp-topbar">
-        <Link to="/blog" className="bp-back">← All articles</Link>
-        <span className="bp-series-tag">FX Explained</span>
-      </div>
+    <>
+      <Band>
+        <Link to="/blog" className="post-back">← All articles</Link>
+        <h1 className="post-title">{post.title}</h1>
+        {post.subtitle && <p className="band-lead">{post.subtitle}</p>}
+        <p className="band-note">{post.category} · {formatDate(post.date)} · {post.readTime}</p>
+      </Band>
 
-      <article className="bp-article">
-        {/* Hero */}
-        <header className="bp-header">
-          <div className="bp-num-badge">#{post.number} of {blogPosts.length}</div>
-          <h1 className="bp-title">{post.title}</h1>
-          <p className="bp-subtitle">{post.subtitle}</p>
-          <div className="bp-meta">
-            <span>{formatDate(post.date)}</span>
-            <span className="bp-meta-dot">·</span>
-            <span>{post.readTime}</span>
-          </div>
-        </header>
+      <main className="page">
+        <article className="prose">{renderContent(post.content)}</article>
 
-        {/* Content */}
-        <div className="bp-body">
-          {renderContent(post.content)}
-        </div>
-
-        {/* FX Ping CTA */}
-        <div className="bp-cta-box">
-          <div className="bp-cta-text">
+        <div className="card post-cta">
+          <div>
             <strong>See it in action</strong>
-            <span>Check live mid-market rates, model FX margin, and explore historical charts — free, no sign-up.</span>
+            <span className="muted">Check live mid-market rates, model FX margin, and explore historical charts — free, no sign-up.</span>
           </div>
-          <Link to="/" className="bp-cta-btn">Open FX Ping →</Link>
+          <Link to="/" className="btn">Open FX Ping</Link>
         </div>
 
-        {/* Series nav */}
-        <nav className="bp-series-nav">
-          <div className="bp-series-nav-label">Continue reading</div>
-          <div className="bp-series-nav-links">
-            {prevPost ? (
-              <Link to={`/blog/${prevPost.slug}`} className="bp-nav-link bp-nav-prev">
-                <span className="bp-nav-dir">← Previous</span>
-                <span className="bp-nav-title">{prevPost.title}</span>
-              </Link>
-            ) : <div />}
-            {nextPost ? (
-              <Link to={`/blog/${nextPost.slug}`} className="bp-nav-link bp-nav-next">
-                <span className="bp-nav-dir">Next →</span>
-                <span className="bp-nav-title">{nextPost.title}</span>
-              </Link>
-            ) : <div />}
-          </div>
+        <nav className="post-nav" aria-label="Continue reading">
+          <h2>Continue reading</h2>
+          {prevPost && (
+            <Link to={`/blog/${prevPost.slug}`}><span className="muted small">Previous</span>{prevPost.title}</Link>
+          )}
+          {nextPost && (
+            <Link to={`/blog/${nextPost.slug}`} className="next"><span className="muted small">Next</span>{nextPost.title}</Link>
+          )}
         </nav>
-      </article>
 
-      {/* All posts */}
-      <div className="bp-all-posts">
-        <div className="bp-all-posts-label">All articles in this series</div>
-        <div className="bp-all-posts-grid">
+        <nav className="post-all" aria-label="All articles">
+          <h2>All articles</h2>
           {blogPosts.map(p => (
-            <Link
-              key={p.slug}
-              to={`/blog/${p.slug}`}
-              className={`bp-all-item ${p.slug === slug ? 'bp-all-item-active' : ''}`}
-            >
-              <span className="bp-all-num">#{p.number}</span>
-              <span className="bp-all-title">{p.title}</span>
-            </Link>
+            <Link key={p.slug} to={`/blog/${p.slug}`} aria-current={p.slug === slug ? 'page' : undefined}>{p.title}</Link>
           ))}
-        </div>
-      </div>
-    </div>
+        </nav>
+      </main>
+    </>
   );
 }
