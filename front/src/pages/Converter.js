@@ -341,6 +341,7 @@ export default function Converter() {
           <a href="https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:1101l102638/pubref:homepage-converter" rel="sponsored noopener noreferrer" target="_blank">
             <img src="https://wise-creative.prf.hn/source/camref:1011l5EJVV/creativeref:1101l102638" style={{ width: '100%', height: 'auto', display: 'block' }} border="0" alt="Wise - mid-market exchange rate and fair fees" />
           </a>
+          <p className="partner-note">Partner link. We may earn a commission.</p>
         </div>
       )}
 
