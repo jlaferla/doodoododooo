@@ -6,6 +6,7 @@ import { PageViews } from './analytics';
 import { load, save } from './storage';
 import Header from './Header';
 import Footer from './Footer';
+import Head from './Head';
 import Converter from './pages/Converter';
 import Rates from './pages/Rates';
 import MarginCalculator from './pages/MarginCalculator';
@@ -24,15 +25,6 @@ function ScrollToTop() {
   return null;
 }
 
-function CanonicalUpdater() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    const tag = document.querySelector('link[rel="canonical"]');
-    if (tag) tag.setAttribute('href', `https://fxping.co${pathname}`);
-  }, [pathname]);
-  return null;
-}
-
 function App() {
   const [darkMode, setDarkMode] = useState(() => load('fxping_theme') === 'dark');
   // The currency last converted from, used by the Charts link in the header
@@ -48,7 +40,7 @@ function App() {
   return (
     <div className="site">
       <ScrollToTop />
-      <CanonicalUpdater />
+      <Head />
       <PageViews />
       <Header base={base} darkMode={darkMode} onToggleDark={() => setDarkMode(v => !v)} />
       <Routes>
