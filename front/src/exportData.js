@@ -1,5 +1,6 @@
 // src/exportData.js — builds the rows and file contents for the /rates exports
 import currencyMapping from './currencyMapping.json';
+import { plainRate } from './fx';
 
 const COLUMNS = [
   { header: 'Alpha Code',       key: 'currency_code' }, // key kept as is for existing readers of the JSON
@@ -27,7 +28,7 @@ export function buildExportRows({ codes, rates, base, amount, margin }) {
     const decimals  = minorUnit ?? 2;
     return [
       code, meta.numericCode || null, minorUnit, meta.currency || '', meta.location || '',
-      rate.toFixed(4), converted.toFixed(decimals), (rate * factor).toFixed(4), (converted * factor).toFixed(decimals),
+      plainRate(rate), converted.toFixed(decimals), plainRate(rate * factor), (converted * factor).toFixed(decimals),
     ];
   });
 }
