@@ -1,31 +1,76 @@
-// src/pages/MarginCalculator.js
-import React, { useState, useEffect, useMemo } from 'react';
-import currencyMapping from '../currencyMapping.json';
+// src/pages/MarginCalculator.js — Fee Checker
+import React, { useEffect, useMemo, useState } from 'react';
 import CurrencyDropdown from '../CurrencyDropdown';
+import currencyMapping from '../currencyMapping.json';
+import {
+  EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, describeFee, formatAmount, formatDate, formatRate,
+  minorUnits, priorityFirst,
+} from '../fx';
+import { AmountInput, Band, BigLine, Field, LoadError, PartnerNote, SwapButton, WiseBanner } from '../ui';
+import { getRates, useLoad } from '../useLoad';
 import './MarginCalculator.css';
 
-const EXCLUDED    = ['ANG','BGN','FOK','GGP','HRK','IMP','JEP','KID','SLL','TVD','XDR','ZWL'];
 const PRIORITY    = ['USD','EUR','GBP','AUD','CAD','ZAR','CHF','JPY','CNY','INR','AED','SGD','HKD','NZD'];
-const HEROKU_BASE = 'https://fxping-d496a549fbaa.herokuapp.com';
+const ALL_CODES   = priorityFirst(Object.keys(currencyMapping).filter(c => !EXCLUDED.includes(c)), PRIORITY);
 const HISTORY_MIN = '2026-03-08'; // earliest date in daily_rates
+const WISE_LINK   = 'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:1101l102638/pubref:fee-checker';
 
-const IconSwap = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="17 1 21 5 17 9"/><line x1="3" y1="5" x2="21" y2="5"/>
-    <polyline points="7 23 3 19 7 15"/><line x1="21" y1="19" x2="3" y2="19"/>
-  </svg>
-);
+const getToday = () => new Date().toISOString().slice(0, 10);
+
+const Row = ({ label, children }) => <div className="fee-row"><dt>{label}</dt><dd>{children}</dd></div>;
+
+function Result({ result, received, from, to }) {
+  const { marginPct, costSent } = result;
+  const { heading, verdict, amount, isCost } = describeFee(result, to);
+  const amountT  = `${formatAmount(amount, to)} ${to}`;
+  const position = Math.min(Math.max(marginPct, 0), 10) * 10; // 0–10% fills the scale
+
+  return (
+    <div className="fee">
+      <section className="fee-main" aria-live="polite">
+        <h2>{heading}</h2>
+        <p className={`fee-big ${marginPct < 1 ? 'is-good' : 'is-bad'}`} style={{ '--len': amountT.length }}>{amountT}</p>
+        <p className="fee-verdict">
+          {verdict}
+          {isCost && <>{' '}<span className="muted">(≈ {formatAmount(costSent, from)} {from})</span></>}
+        </p>
+        <div className="scale" role="img" aria-label={`Fee scale from 0 to 10%: ${verdict}`}>
+          <span /><span /><span /><span />
+          <i style={{ left: `${position}%` }} />
+        </div>
+        <div className="scale-ticks" aria-hidden="true">
+          <span>0%</span><span>1%</span><span>3%</span><span>5%</span><span>10%+</span>
+        </div>
+        <WiseBanner href={WISE_LINK} alt="Wise" />
+      </section>
+
+      <section className="card fee-card">
+        <h2>The breakdown</h2>
+        <dl>
+          <Row label="Mid-market rate">{formatRate(result.midRate)}</Row>
+          <Row label="Rate you got">{formatRate(result.yourRate)}</Row>
+          <Row label="Should have been">{formatAmount(result.midReceived, to)} {to}</Row>
+          <Row label="Arrived">{formatAmount(received, to)} {to}</Row>
+        </dl>
+        <div>
+          <a className="btn" href={WISE_LINK} rel="sponsored noopener noreferrer" target="_blank">Compare with Wise</a>
+          <PartnerNote />
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export default function MarginCalculator() {
-  const [rates, setRates]             = useState({});
-  const [loading, setLoading]         = useState(true);
-  const [fetchError, setFetchError]   = useState(null);
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
-
+  const [date, setDate] = useState(getToday);
   const [sendAmount, setSendAmount]     = useState('1000');
   const [sendCurrency, setSendCurrency] = useState('USD');
   const [recvAmount, setRecvAmount]     = useState('');
   const [recvCurrency, setRecvCurrency] = useState('EUR');
+
+  const today = getToday();
+  const { status, data, error, retry } = useLoad(date, () => getRates(date ? `/rates/historical?date=${date}` : '/rates'));
+  const rates = data?.conversion_rates;
 
   // SEO: update title, description, keywords and add JSON-LD for this page
   useEffect(() => {
@@ -81,324 +126,72 @@ export default function MarginCalculator() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    setLoading(true);
-    setFetchError(null);
-    const url = selectedDate
-      ? `${HEROKU_BASE}/rates/historical?date=${selectedDate}`
-      : `${HEROKU_BASE}/rates`;
-    fetch(url)
-      .then(r => r.json())
-      .then(json => {
-        if (json.error) { setFetchError(json.error); setLoading(false); return; }
-        setRates(json.conversion_rates || {});
-        setLoading(false);
-      })
-      .catch(() => { setFetchError('Unable to load rates. Please try again.'); setLoading(false); });
-  }, [selectedDate]);
+  const codes = useMemo(() => (rates ? ALL_CODES.filter(c => rates[c]) : ALL_CODES), [rates]);
 
-  const sortedCodes = useMemo(() => {
-    const all = Object.keys(currencyMapping).filter(c => !EXCLUDED.includes(c) && rates[c]);
-    const prio = PRIORITY.filter(c => all.includes(c));
-    const rest = all.filter(c => !PRIORITY.includes(c)).sort();
-    return [...prio, ...rest];
-  }, [rates]);
-
-  const handleSwap = () => {
-    const prevSend = sendCurrency;
-    const prevRecv = recvCurrency;
-    const prevSendAmt = sendAmount;
-    const prevRecvAmt = recvAmount;
-    setSendCurrency(prevRecv);
-    setRecvCurrency(prevSend);
-    setSendAmount(prevRecvAmt);
-    setRecvAmount(prevSendAmt);
+  const changeSend = code => { setSendCurrency(code); setSendAmount(a => clipDecimals(a, minorUnits(code))); };
+  const changeRecv = code => { setRecvCurrency(code); setRecvAmount(a => clipDecimals(a, minorUnits(code))); };
+  const swap = () => {
+    setSendCurrency(recvCurrency);
+    setRecvCurrency(sendCurrency);
+    setSendAmount(recvAmount);
+    setRecvAmount(sendAmount);
   };
 
-  // Clip amount string to at most `dp` decimal places
-  const clipDecimals = (val, dp) => {
-    if (!val.includes('.')) return val;
-    const [int, dec] = val.split('.');
-    if (dp === 0) return int;
-    return dec.length > dp ? int + '.' + dec.slice(0, dp) : val;
-  };
-
-  // When send currency changes, clip any excess decimals from the amount
-  useEffect(() => {
-    const meta = currencyMapping[sendCurrency] || {};
-    const dp = meta.minorUnits === 0 ? 0 : meta.minorUnits === 3 ? 3 : 2;
-    setSendAmount(prev => clipDecimals(prev, dp));
-  }, [sendCurrency]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // When receive currency changes, clip any excess decimals from the amount
-  useEffect(() => {
-    const meta = currencyMapping[recvCurrency] || {};
-    const dp = meta.minorUnits === 0 ? 0 : meta.minorUnits === 3 ? 3 : 2;
-    setRecvAmount(prev => clipDecimals(prev, dp));
-  }, [recvCurrency]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleAmountChange = (setter, dp) => (e) => {
-    const v = e.target.value.replace(/,/g, '');
-    const regex = dp === 0
-      ? /^[0-9]*$/
-      : new RegExp(`^[0-9]*(\\.[0-9]{0,${dp}})?$`);
-    if (v === '' || regex.test(v)) setter(v);
-  };
-
-  const result = useMemo(() => {
-    if (!rates[sendCurrency] || !rates[recvCurrency]) return null;
-    const sAmt = parseFloat(sendAmount);
-    const rAmt = parseFloat(recvAmount);
-    if (!sAmt || !rAmt || sAmt <= 0 || rAmt <= 0) return null;
-
-    // Mid-market: recvCurrency per 1 sendCurrency
-    const midRate     = rates[recvCurrency] / rates[sendCurrency];
-    // Implied rate from actual amounts
-    const impliedRate = rAmt / sAmt;
-    // Margin %: positive = customer gets less (provider profits)
-    const marginPct   = (1 - impliedRate / midRate) * 100;
-    // What customer would receive at mid-market
-    const midRecv     = sAmt * midRate;
-    // Cost expressed in both currencies
-    const costRecv    = midRecv - rAmt;
-    const costSend    = costRecv / midRate;
-
-    return { midRate, impliedRate, marginPct, midRecv, costRecv, costSend };
-  }, [rates, sendCurrency, recvCurrency, sendAmount, recvAmount]);
-
-  const sendMeta = currencyMapping[sendCurrency] || {};
-  const recvMeta = currencyMapping[recvCurrency] || {};
-  const sendDp   = sendMeta.minorUnits === 0 ? 0 : sendMeta.minorUnits === 3 ? 3 : 2;
-  const recvDp   = recvMeta.minorUnits === 0 ? 0 : recvMeta.minorUnits === 3 ? 3 : 2;
-
-  // Gauge: maps 0–10% to 0–100% of the track; clamped at both ends
-  const gaugePos = result
-    ? Math.min(Math.max(result.marginPct, 0), 10) / 10 * 100
-    : null;
-
-  const marginColor = result
-    ? result.marginPct < 0  ? '#16a34a'
-    : result.marginPct < 1  ? '#16a34a'
-    : result.marginPct < 3  ? '#2563eb'
-    : result.marginPct < 5  ? '#d97706'
-    : '#dc2626'
-    : '#2563eb';
-
-  const marginLabel = !result ? '' :
-    result.marginPct < 0  ? 'Favourable'    :
-    result.marginPct < 1  ? 'Excellent'      :
-    result.marginPct < 3  ? 'Typical retail' :
-    result.marginPct < 5  ? 'Above average'  :
-    'Expensive';
+  const sent     = parseFloat(sendAmount);
+  const received = parseFloat(recvAmount);
+  const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
+  const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
+  const dayText  = date ? formatDate(date) : 'today';
 
   return (
-    <div className="mc-page">
-
-      <div className="mc-body">
-
-        <div className="mc-page-header">
-          <h1 className="mc-page-title">Fee Checker</h1>
-          <p className="mc-page-subtitle">Enter the amount you have sent and received to reveal the estimated fee in your exchange rate.</p>
+    <>
+      <Band title="Fee checker" big={<BigLine parts={['What', 'did', 'that', 'transfer', 'really', 'cost?']} />}>
+        <div className="fields fee-fields">
+          <Field id="sent" label="You sent" className="amount">
+            <AmountInput id="sent" value={sendAmount} onChange={setSendAmount} dp={minorUnits(sendCurrency)} />
+          </Field>
+          <Field id="sent-currency" label="Currency sent" className="pick">
+            <CurrencyDropdown id="sent-currency" value={sendCurrency} onChange={changeSend} codes={codes} />
+          </Field>
+          <SwapButton onClick={swap} />
+          <span className="row-break" />
+          <Field id="received" label="They received" className="amount">
+            <AmountInput id="received" value={recvAmount} onChange={setRecvAmount} dp={minorUnits(recvCurrency)} />
+          </Field>
+          <Field id="received-currency" label="Currency received" className="pick pick-long">
+            <CurrencyDropdown id="received-currency" value={recvCurrency} onChange={changeRecv} codes={codes} />
+          </Field>
+          <Field id="rate-date" label="Rate from" className="day">
+            <input id="rate-date" className="input" type="date" value={date} min={HISTORY_MIN} max={today}
+              onChange={e => setDate(e.target.value)} />
+          </Field>
         </div>
-
-        {/* ── Date picker ── */}
-        <div className="mc-date-row">
-          <label className="mc-date-label">Rates as of</label>
-          <input
-            type="date"
-            className="mc-date-input"
-            value={selectedDate}
-            min={HISTORY_MIN}
-            max={new Date().toISOString().slice(0, 10)}
-            onChange={e => setSelectedDate(e.target.value)}
-          />
-          {selectedDate !== new Date().toISOString().slice(0, 10) && (
-            <button className="mc-date-clear" onClick={() => setSelectedDate(new Date().toISOString().slice(0, 10))} title="Use live rates">
-              Live rates
-            </button>
-          )}
-        </div>
-
-        {fetchError && <p className="mc-error">{fetchError}</p>}
-        {loading    && <p className="mc-loading">Loading {selectedDate ? `rates for ${selectedDate}` : 'live rates'}…</p>}
-
-        {!loading && !fetchError && (
-          <>
-            {/* ── Input card ── */}
-            <div className="mc-card">
-
-              {/* Send row */}
-              <div className="mc-field-group">
-                <label className="mc-field-label">You send</label>
-                <div className="mc-field-row">
-                  <input
-                    type="text" inputMode="decimal"
-                    className="mc-amount-input"
-                    value={sendAmount}
-                    onChange={handleAmountChange(setSendAmount, sendDp)}
-                    placeholder="0.00"
-                  />
-                  <CurrencyDropdown
-                    value={sendCurrency}
-                    onChange={setSendCurrency}
-                    codes={sortedCodes}
-                    variant="page"
-                  />
-                </div>
-                {sendMeta.currency && <span className="mc-currency-name">{sendMeta.currency}</span>}
-              </div>
-
-              {/* Swap divider */}
-              <div className="mc-swap-row">
-                <div className="mc-swap-line" />
-                <button className="mc-swap-btn" onClick={handleSwap} title="Swap currencies" type="button">
-                  <IconSwap />
-                </button>
-                <div className="mc-swap-line" />
-              </div>
-
-              {/* Receive row */}
-              <div className="mc-field-group">
-                <label className="mc-field-label">They give you</label>
-                <div className="mc-field-row">
-                  <input
-                    type="text" inputMode="decimal"
-                    className="mc-amount-input"
-                    value={recvAmount}
-                    onChange={handleAmountChange(setRecvAmount, recvDp)}
-                    placeholder="0.00"
-                  />
-                  <CurrencyDropdown
-                    value={recvCurrency}
-                    onChange={setRecvCurrency}
-                    codes={sortedCodes}
-                    variant="page"
-                  />
-                </div>
-                {recvMeta.currency && <span className="mc-currency-name">{recvMeta.currency}</span>}
-              </div>
-            </div>
-
-            {/* ── Wise affiliate banner ── */}
-            {result && (
-              <div style={{ marginTop: '12px', marginBottom: '12px' }}>
-                <a href="https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:1101l102638/pubref:fee-checker" rel="sponsored noopener noreferrer" target="_blank">
-                  <img
-                    src="https://wise-creative.prf.hn/source/camref:1011l5EJVV/creativeref:1101l102638"
-                    width="1456"
-                    height="180"
-                    border="0"
-                    style={{ width: '100%', height: 'auto', display: 'block' }}
-                    alt="Wise"
-                  />
-                </a>
-                <p className="partner-note">Partner link. We may earn a commission.</p>
-              </div>
-            )}
-
-            {/* ── Results ── */}
-            {result && (
-              <div className="mc-results">
-                <div className="mc-results-header">
-                  <span className="mc-results-label">Breakdown</span>
-                </div>
-
-                <div className="mc-stats-row">
-                  <div className="mc-stat">
-                    <span className="mc-stat-label">Mid-market rate</span>
-                    <span className="mc-stat-value">{result.midRate.toFixed(4)}</span>
-                    <span className="mc-stat-sub">1 {sendCurrency} = {result.midRate.toFixed(4)} {recvCurrency}</span>
-                  </div>
-                  <div className="mc-stat">
-                    <span className="mc-stat-label">Your rate</span>
-                    <span className="mc-stat-value">{result.impliedRate.toFixed(4)}</span>
-                    <span className="mc-stat-sub">1 {sendCurrency} = {result.impliedRate.toFixed(4)} {recvCurrency}</span>
-                  </div>
-                  <div className="mc-stat">
-                    <span className="mc-stat-label">Estimated margin</span>
-                    <span className="mc-stat-value" style={{ color: marginColor }}>
-                      {result.marginPct < 0 ? '' : ''}{Math.abs(result.marginPct).toFixed(2)}%
-                    </span>
-                    <span className="mc-stat-sub" style={{ color: marginColor, fontWeight: 600 }}>
-                      {marginLabel}
-                    </span>
-                  </div>
-                </div>
-
-                {/* ── Fee gauge ── */}
-                <div className="mc-gauge">
-                  <div className="mc-gauge-track">
-                    <div
-                      className="mc-gauge-marker"
-                      style={{ left: `${gaugePos}%`, borderColor: marginColor }}
-                    />
-                  </div>
-                  <div className="mc-gauge-ticks">
-                    <span style={{ left: '0%'   }}>0%</span>
-                    <span style={{ left: '10%'  }}>1%</span>
-                    <span style={{ left: '30%'  }}>3%</span>
-                    <span style={{ left: '50%'  }}>5%</span>
-                    <span style={{ left: '100%' }}>10%+</span>
-                  </div>
-                </div>
-
-                <div className="mc-breakdown">
-                  <div className="mc-breakdown-row">
-                    <span className="mc-breakdown-label">At mid-market you'd receive</span>
-                    <span className="mc-breakdown-value">
-                      {result.midRecv.toLocaleString(undefined, { minimumFractionDigits: recvDp, maximumFractionDigits: recvDp })} {recvCurrency}
-                    </span>
-                  </div>
-                  <div className="mc-breakdown-row">
-                    <span className="mc-breakdown-label">You're actually receiving</span>
-                    <span className="mc-breakdown-value">
-                      {parseFloat(recvAmount).toLocaleString(undefined, { minimumFractionDigits: recvDp, maximumFractionDigits: recvDp })} {recvCurrency}
-                    </span>
-                  </div>
-
-                  {result.costRecv > 0.005 && (
-                    <div className="mc-breakdown-row mc-breakdown-cost">
-                      <span className="mc-breakdown-label">Hidden cost</span>
-                      <span className="mc-breakdown-value" style={{ color: marginColor }}>
-                        {result.costRecv.toLocaleString(undefined, { minimumFractionDigits: recvDp, maximumFractionDigits: recvDp })} {recvCurrency}
-                        <span className="mc-breakdown-also">
-                          {' '}≈ {result.costSend.toLocaleString(undefined, { minimumFractionDigits: sendDp, maximumFractionDigits: sendDp })} {sendCurrency}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-
-                  {result.costRecv < -0.005 && (
-                    <div className="mc-breakdown-row">
-                      <span className="mc-breakdown-label">Better than mid-market by</span>
-                      <span className="mc-breakdown-value" style={{ color: '#16a34a' }}>
-                        {Math.abs(result.costRecv).toLocaleString(undefined, { minimumFractionDigits: recvDp, maximumFractionDigits: recvDp })} {recvCurrency}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* ── Empty prompt ── */}
-            {!result && (
-              <div className="mc-prompt">
-                <p>Enter both amounts above to see the estimated margin.</p>
-              </div>
-            )}
-
-            {/* ── Info box ── */}
-            <div className="mc-info-box">
-              <p className="mc-info-text">
-                <strong>What is an FX fee?</strong> Banks and money transfer providers rarely exchange currency at the
-                mid-market rate. They apply a hidden markup — the margin — which is how they profit on every transaction.
-                A fee under 1% is excellent; 1–3% is typical retail; above 5% is expensive.
-                This tool uses live mid-market rates to reveal the true cost buried in your quote.
-              </p>
-            </div>
-          </>
+        {date !== today && (
+          <p className="band-note fee-past">
+            Using the mid-market rate from {dayText}.
+            <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
+          </p>
         )}
-      </div>
-    </div>
+      </Band>
+
+      <main className="page">
+        {status === 'loading' && <p className="status" role="status">Loading rates…</p>}
+        {status === 'error' && (error.status === 404
+          ? <LoadError onRetry={retry}>We don’t have rates for {dayText}. Please choose another date, or try again later.</LoadError>
+          : <LoadError onRetry={retry} />)}
+        {status === 'ready' && (missing
+          ? <p className="status" role="status">We don’t have a rate for {currencyName(missing)} on this date. Please choose another currency or date.</p>
+          : result
+            ? <Result result={result} received={received} from={sendCurrency} to={recvCurrency} />
+            : <p className="status">Enter both amounts to see the fee.</p>)}
+
+        <p className="fee-info muted">
+          <strong>What is an FX fee?</strong> Banks and money transfer providers rarely exchange currency at the
+          mid-market rate. They apply a hidden markup — the margin — which is how they profit on every transaction.
+          A fee under 1% is excellent; 1–3% is typical retail; above 5% is expensive.
+          This tool uses live mid-market rates to reveal the true cost buried in your quote.
+        </p>
+      </main>
+    </>
   );
 }

@@ -1,0 +1,185 @@
+// src/fx.js — currency maths, sorting and number formatting shared by every page
+import currencyMapping from './currencyMapping.json';
+
+// Codes the API returns but the tables leave out
+export const EXCLUDED = ['ANG','BGN','FOK','GGP','HRK','IMP','JEP','KID','SLL','TVD','XDR','ZWL'];
+export const POPULAR  = ['USD','EUR','GBP','AED','INR','JPY','ZAR','AUD','CAD','CHF'];
+
+// Short everyday names where the full one is long; the full names stay in currencyMapping.json
+const SHORT_NAMES = { USD: 'US dollar', AED: 'UAE dirham' };
+export const currencyName = code => SHORT_NAMES[code] || currencyMapping[code]?.currency || code;
+// For use inside a sentence: "euro" and "pound sterling", but still "Japanese yen"
+export const currencyNameInline = code =>
+  ['EUR', 'GBP'].includes(code) ? currencyName(code).toLowerCase() : currencyName(code);
+
+export const minorUnits = code => currencyMapping[code]?.minorUnits ?? 2;
+
+// ── Formatting ──────────────────────────────────────────────────────────────
+const LOCALE = 'en-US'; // matches the amount fields, which use "," for thousands and "." for decimals
+
+const fixed = (value, dp) =>
+  value.toLocaleString(LOCALE, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+
+const isNumber = v => typeof v === 'number' && Number.isFinite(v);
+
+// 4 decimals from 0.01 up, 6 below; a rate too small for 6 decimals is never shown as zero
+export function formatRate(rate) {
+  if (!isNumber(rate)) return '—';
+  if (rate >= 0.01 || rate === 0) return fixed(rate, 4);
+  return rate < 0.0000005 ? '<0.000001' : fixed(rate, 6);
+}
+
+// The same rule as a plain number for exports. Tiny rates get enough decimals to be non-zero.
+export function plainRate(rate) {
+  if (rate >= 0.01 || !(rate > 0)) return (rate || 0).toFixed(4);
+  if (rate >= 0.000001) return rate.toFixed(6);
+  return rate.toFixed(Math.min(100, 2 - Math.floor(Math.log10(rate))));
+}
+
+export const formatAmount = (value, code) => (isNumber(value) ? fixed(value, minorUnits(code)) : '—');
+
+// An amount as the visitor typed it, without padding zeros
+export const formatInputAmount = value => value.toLocaleString(LOCALE, { maximumFractionDigits: 4 });
+
+export const formatDate = value => {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+};
+
+// ── Amount fields ───────────────────────────────────────────────────────────
+export const MAX_DIGITS = 12;
+
+export const withCommas = raw => {
+  if (!raw) return raw;
+  const [int, dec] = raw.split('.');
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return dec !== undefined ? `${grouped}.${dec}` : grouped;
+};
+
+// Width of a number in the field's bold type, in em, rounded up. The CSS shrinks the text to fit from this.
+export const inputWidth = text =>
+  Math.ceil([...(text || '')].reduce((sum, ch) => sum + (ch === ',' || ch === '.' ? 0.32 : 0.68), 0) * 100) / 100;
+
+export const clipDecimals = (raw, dp) => {
+  if (!raw.includes('.')) return raw;
+  const [int, dec] = raw.split('.');
+  return dp === 0 ? int : `${int}.${dec.slice(0, dp)}`;
+};
+
+export const isAmount = (raw, dp) =>
+  (dp === 0 ? /^[0-9]*$/ : new RegExp(`^[0-9]*(\\.[0-9]{0,${dp}})?$`)).test(raw)
+  && raw.replace(/\D/g, '').length <= MAX_DIGITS;
+
+// Pasted text such as "$1,234.50" → "1234.50". Returns null when there is nothing usable.
+export const cleanPastedAmount = (text, dp) => {
+  const [int, ...rest] = text.replace(/[^0-9.]/g, '').split('.');
+  const raw = clipDecimals(rest.length ? `${int}.${rest.join('')}` : int, dp);
+  return raw && isAmount(raw, dp) ? raw : null;
+};
+
+// ── Maths ───────────────────────────────────────────────────────────────────
+// `rates` holds units of each currency per one unit of the API's own base
+export const crossRate = (rates, from, to) => {
+  if (!rates?.[from] || !rates?.[to]) return null;
+  return from === to ? 1 : rates[to] / rates[from];
+};
+
+// The margin is added to the rate
+export const withMargin = (value, marginPct) => value * (1 + marginPct / 100);
+
+// What a transfer really cost against the mid-market rate. Null until both amounts are above zero.
+export function checkFee({ midRate, sent, received }) {
+  if (!midRate || !(sent > 0) || !(received > 0)) return null;
+  const yourRate = received / sent;
+  const midReceived = sent * midRate;
+  const costReceived = midReceived - received;
+  return {
+    midRate, yourRate, midReceived, costReceived,
+    costSent: costReceived / midRate,
+    marginPct: (1 - yourRate / midRate) * 100, // above zero: the provider kept this much
+  };
+}
+
+// The heading and verdict for a result. `code` is the currency received.
+export function describeFee({ marginPct, costReceived }, code) {
+  const smallest = 0.5 / 10 ** minorUnits(code); // less than this shows as 0
+  const pct = Math.abs(marginPct).toFixed(2);
+  if (marginPct < -1e-9) { // above mid-market; anything closer is a rounding error in the sum
+    const shows = costReceived < -smallest;
+    return {
+      heading: shows ? 'Better than mid-market by' : 'No hidden fee',
+      verdict: pct === '0.00' ? 'Slightly in your favour' : `${pct}% in your favour`,
+      amount: shows ? -costReceived : 0,
+      isCost: false,
+    };
+  }
+  const isCost = costReceived > smallest;
+  return { heading: 'Hidden fee', verdict: `${pct}%. ${feeBand(Math.max(0, marginPct))}`, amount: isCost ? costReceived : 0, isCost };
+}
+
+export const feeBand = pct =>
+  pct < 0 ? 'Favourable' : pct < 1 ? 'Excellent' : pct < 3 ? 'Typical retail' : pct < 5 ? 'Above average' : 'Expensive';
+
+// ── Lists ───────────────────────────────────────────────────────────────────
+export const priorityFirst = (codes, priority) => [
+  ...priority.filter(c => codes.includes(c)),
+  ...codes.filter(c => !priority.includes(c)).sort(),
+];
+
+export function matchesCurrency(code, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const meta = currencyMapping[code] || {};
+  return [code, meta.currency, SHORT_NAMES[code], meta.location, meta.numericCode, ...(meta.aliases || [])]
+    .some(text => (text || '').toLowerCase().includes(q));
+}
+
+const MOST_USED = ['USD','EUR','GBP','AUD','CAD','AED','ZAR'];
+
+// sortBy: popular | code | numericCode | currency | location | rate
+export function sortCodes(codes, { sortBy, order, rates }) {
+  if (sortBy === 'popular') return priorityFirst(codes, MOST_USED);
+  const meta = (c, key) => currencyMapping[c]?.[key] || '';
+  const compare = {
+    code:        (a, b) => a.localeCompare(b),
+    numericCode: (a, b) => (parseInt(meta(a, 'numericCode'), 10) || 0) - (parseInt(meta(b, 'numericCode'), 10) || 0),
+    currency:    (a, b) => currencyName(a).localeCompare(currencyName(b)),
+    location:    (a, b) => meta(a, 'location').localeCompare(meta(b, 'location')),
+    rate:        (a, b) => rates[a] - rates[b],
+  }[sortBy];
+  const dir = order === 'desc' ? -1 : 1;
+  return [...codes].sort((a, b) => dir * compare(a, b));
+}
+
+// ── Charts ──────────────────────────────────────────────────────────────────
+// Frankfurter only covers ~30 ECB currencies
+export const CHARTED = [
+  'AUD','BGN','BRL','CAD','CHF','CNY','CZK','DKK','EUR','GBP',
+  'HKD','HUF','IDR','ILS','INR','ISK','JPY','KRW','MXN','MYR',
+  'NOK','NZD','PHP','PLN','RON','SEK','SGD','THB','TRY','USD','ZAR',
+];
+
+// Where the "Charts" link goes: the visitor's currency against the first common one that differs
+export const chartLink = base => {
+  const from = CHARTED.includes(base) ? base : 'USD';
+  return { to: `/currency/${['USD', 'EUR'].find(c => c !== from)}`, state: { base: from } };
+};
+
+const DAY = 86400000;
+const daysBetween = (from, to) => (new Date(to) - new Date(from)) / DAY;
+
+// What the charted points say about the change. Weekends and holidays leave gaps of a few days,
+// so only longer ones count as history that starts late or has ended.
+export function describeChange({ points, from, to, start, end, ago }) {
+  const first = points[0];
+  const last  = points[points.length - 1];
+  if (daysBetween(last.date, end) > 10) return `Past rates for ${from} to ${to} end on ${formatDate(last.date)}.`;
+  if (points.length < 2) return '';
+  const change = (last.rate / first.rate - 1) * 100;
+  const late   = daysBetween(start, first.date) > 5;
+  if (Math.abs(change) < 0.05) return late ? `About the same since ${formatDate(first.date)}.` : `About the same as ${ago}.`;
+  const moved = `${from} buys ${Math.abs(change).toFixed(1)}% ${change > 0 ? 'more' : 'less'} ${to}`;
+  return late ? `${moved} since ${formatDate(first.date)}.` : `${moved} than ${ago}.`;
+}

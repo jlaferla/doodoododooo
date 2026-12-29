@@ -1,174 +1,121 @@
 // src/CurrencyDropdown.js — searchable currency picker
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import currencyMapping from './currencyMapping.json';
+import { currencyName, matchesCurrency } from './fx';
+import { Flag } from './ui';
 import './CurrencyDropdown.css';
 
-const IconSearch = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-  </svg>
-);
+const PANEL_WIDTH = 320;
+
+// Codes that start with the text come before names and places that contain it
+const search = (codes, text) => {
+  const q = text.trim().toLowerCase();
+  const found = codes.filter(c => matchesCurrency(c, q));
+  const starts = c => c.toLowerCase().startsWith(q);
+  return q ? [...found.filter(starts), ...found.filter(c => !starts(c))] : found;
+};
 
 export default function CurrencyDropdown({
+  id,        // the label is expected to be `${id}-label`
   value,
-  onChange,          // called with code string
-  codes,             // array of currency codes to show
-  variant = 'header', // 'header' | 'page'
-  className = '',
+  onChange,  // called with code string
+  codes,     // array of currency codes to show
 }) {
   const [open, setOpen]     = useState(false);
-  const [search, setSearch] = useState('');
-  const triggerRef = useRef();
-  const searchRef  = useRef();
-  const panelRef   = useRef();
-  const [panelStyle, setPanelStyle] = useState({});
+  const [text, setText]     = useState('');
+  const [active, setActive] = useState(0);
+  const [place, setPlace]   = useState({});
+  const wrapRef    = useRef(null);
+  const triggerRef = useRef(null);
+  const inputRef   = useRef(null);
+  const listRef    = useRef(null);
+  const listId     = useId();
 
-  // Close on outside click
+  const options = useMemo(() => search(codes, text), [codes, text]);
+
+  const show = (initial = '') => {
+    const rect  = wrapRef.current.getBoundingClientRect();
+    const room  = document.documentElement.clientWidth;
+    const width = Math.min(Math.max(rect.width, PANEL_WIDTH), room - 16);
+    const left  = Math.min(Math.max(rect.left, 8), room - width - 8);
+    setPlace({ width, left: left - rect.left });
+    setText(initial);
+    setActive(initial ? 0 : Math.max(0, codes.indexOf(value)));
+    setOpen(true);
+  };
+  const close = () => { setOpen(false); triggerRef.current?.focus(); };
+  const choose = code => { if (code) onChange(code); close(); };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    inputRef.current.focus();
+    inputRef.current.parentElement.scrollIntoView?.({ block: 'nearest' });
+    const outside = e => { if (!wrapRef.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
-    const handler = e => {
-      if (
-        triggerRef.current && !triggerRef.current.contains(e.target) &&
-        panelRef.current   && !panelRef.current.contains(e.target)
-      ) {
-        setOpen(false);
-        setSearch('');
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
-  // Escape to close
-  useEffect(() => {
-    if (!open) return;
-    const handler = e => { if (e.key === 'Escape') { setOpen(false); setSearch(''); } };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [open]);
-
-  // Auto-focus search when opened
-  useEffect(() => {
-    if (open && searchRef.current) searchRef.current.focus();
-  }, [open]);
-
-  const handleOpen = () => {
-    if (!open && triggerRef.current) {
-      const rect       = triggerRef.current.getBoundingClientRect();
-      const panelWidth = Math.max(rect.width, 280);
-      const rightEdge  = rect.left + panelWidth;
-      const leftPos    = rightEdge > window.innerWidth - 8
-        ? window.innerWidth - panelWidth - 8
-        : rect.left;
-      setPanelStyle({
-        position: 'fixed',
-        top:      rect.bottom + 4,
-        left:     Math.max(8, leftPos),
-        width:    panelWidth,
-        zIndex:   999,
-      });
+    const list = listRef.current;
+    const item = list?.children[active];
+    if (!item) return;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
     }
-    setOpen(v => !v);
-    setSearch('');
+  }, [open, active, options]);
+
+  const onTriggerKey = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); show(); }
+    else if (/^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); show(e.key); }
   };
 
-  const handleSelect = code => {
-    onChange(code);
-    setOpen(false);
-    setSearch('');
+  const onInputKey = e => {
+    const last = options.length - 1;
+    const moves = {
+      ArrowDown: Math.min(active + 1, last), ArrowUp: Math.max(active - 1, 0),
+      PageDown: Math.min(active + 8, last), PageUp: Math.max(active - 8, 0),
+    };
+    if (e.key in moves) { e.preventDefault(); setActive(Math.max(0, moves[e.key])); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (options[active]) choose(options[active]); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
   };
-
-  const filtered = useMemo(() => {
-    if (!search) return codes;
-    const s = search.toLowerCase();
-    return codes.filter(c => {
-      const meta = currencyMapping[c] || {};
-      return (
-        c.toLowerCase().includes(s) ||
-        (meta.currency || '').toLowerCase().includes(s) ||
-        (meta.location || '').toLowerCase().includes(s)
-      );
-    });
-  }, [codes, search]);
-
-  const meta = currencyMapping[value] || {};
 
   return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`cdd-trigger cdd-trigger--${variant}${className ? ' ' + className : ''}`}
-        onClick={handleOpen}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-      >
-        {meta.countryCode && (
-          <img
-            src={`https://flagcdn.com/24x18/${meta.countryCode}.png`}
-            srcSet={`https://flagcdn.com/48x36/${meta.countryCode}.png 2x`}
-            width="24" height="18" alt=""
-            className="cdd-trigger-flag"
-          />
-        )}
-        <span className="cdd-trigger-code">{value || '—'}</span>
-        <svg
-          className={`cdd-chevron${open ? ' cdd-chevron--open' : ''}`}
-          width="10" height="7" viewBox="0 0 10 7" fill="none"
-        >
-          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <div className="cdd" ref={wrapRef}
+      onBlur={e => { if (open && e.relatedTarget && !wrapRef.current.contains(e.relatedTarget)) setOpen(false); }}>
+      <button ref={triggerRef} id={id} type="button" className="input cdd-trigger"
+        aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${id}-label ${id}`}
+        onClick={() => (open ? close() : show())} onKeyDown={onTriggerKey}>
+        <Flag countryCode={currencyMapping[value]?.countryCode} />
+        <span className="cdd-code">{value || '—'}</span>
+        <svg className="cdd-chevron" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" fill="none">
+          <path d="M1.5 1.5 6 6l4.5-4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
         </svg>
       </button>
 
       {open && (
-        <div ref={panelRef} className="cdd-panel" style={panelStyle} role="listbox">
-          <div className="cdd-search-wrap">
-            <IconSearch />
-            <input
-              ref={searchRef}
-              type="text"
-              className="cdd-search-input"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search currency…"
-            />
-            {search && (
-              <button className="cdd-search-clear" onClick={() => setSearch('')} type="button">
-                ×
-              </button>
-            )}
+        <div className="cdd-panel" style={place}>
+          <input ref={inputRef} type="text" className="cdd-search" value={text}
+            role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
+            aria-activedescendant={options[active] ? `${listId}-${options[active]}` : undefined}
+            aria-label="Search currencies" placeholder="Search currency…" autoComplete="off" spellCheck="false"
+            onChange={e => { setText(e.target.value); setActive(0); }} onKeyDown={onInputKey} />
+          <div ref={listRef} id={listId} className="cdd-list" role="listbox" tabIndex={-1} aria-labelledby={`${id}-label`}
+            onMouseDown={e => e.preventDefault()}>
+            {options.map((c, i) => (
+              <div key={c} id={`${listId}-${c}`} role="option" aria-selected={c === value}
+                className={`cdd-option${i === active ? ' is-active' : ''}`} onClick={() => choose(c)}>
+                <Flag countryCode={currencyMapping[c]?.countryCode} />
+                <span className="cdd-code">{c}</span>
+                <span className="cdd-name">{currencyName(c)}</span>
+              </div>
+            ))}
           </div>
-          <div className="cdd-list">
-            {filtered.length === 0 && (
-              <div className="cdd-empty">No currencies found</div>
-            )}
-            {filtered.map(c => {
-              const m = currencyMapping[c] || {};
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  role="option"
-                  aria-selected={c === value}
-                  className={`cdd-option${c === value ? ' cdd-option--active' : ''}`}
-                  onMouseDown={() => handleSelect(c)}
-                >
-                  {m.countryCode && (
-                    <img
-                      src={`https://flagcdn.com/20x15/${m.countryCode}.png`}
-                      srcSet={`https://flagcdn.com/40x30/${m.countryCode}.png 2x`}
-                      width="20" height="15" alt=""
-                      className="cdd-opt-flag"
-                    />
-                  )}
-                  <span className="cdd-opt-code">{c}</span>
-                  <span className="cdd-opt-name">{m.currency || ''}</span>
-                </button>
-              );
-            })}
-          </div>
+          {options.length === 0 && <p className="cdd-empty" role="status">No currencies found</p>}
         </div>
       )}
-    </>
+    </div>
   );
 }
