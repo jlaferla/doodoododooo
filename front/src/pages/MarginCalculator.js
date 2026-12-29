@@ -1,9 +1,10 @@
 // src/pages/MarginCalculator.js — Fee Checker
 import React, { useEffect, useMemo, useState } from 'react';
 import CurrencyDropdown from '../CurrencyDropdown';
+import { track, useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import {
-  EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, describeFee, formatAmount, formatDate, formatRate,
+  EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, describeFee, feeBand, formatAmount, formatDate, formatRate,
   minorUnits, priorityFirst,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, PartnerNote, SwapButton, WiseBanner } from '../ui';
@@ -41,7 +42,7 @@ function Result({ result, received, from, to }) {
         <div className="scale-ticks" aria-hidden="true">
           <span>0%</span><span>1%</span><span>3%</span><span>5%</span><span>10%+</span>
         </div>
-        <WiseBanner href={WISE_LINK} alt="Wise" />
+        <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" />
       </section>
 
       <section className="card fee-card">
@@ -53,7 +54,8 @@ function Result({ result, received, from, to }) {
           <Row label="Arrived">{formatAmount(received, to)} {to}</Row>
         </dl>
         <div>
-          <a className="btn" href={WISE_LINK} rel="sponsored noopener noreferrer" target="_blank">Compare with Wise</a>
+          <a className="btn" href={WISE_LINK} rel="sponsored noopener noreferrer" target="_blank"
+            onClick={() => track('partner_click', { placement: 'fee_checker_button' })}>Compare with Wise</a>
           <PartnerNote />
         </div>
       </section>
@@ -142,6 +144,13 @@ export default function MarginCalculator() {
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
   const dayText  = date ? formatDate(date) : 'today';
+
+  // Rounding can leave a tiny negative fee, which the result shows as no fee
+  const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
+  useTrackResult('fee_check',
+    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today },
+    `${sendCurrency}-${recvCurrency} ${band}`,
+    [sendAmount, sendCurrency, recvAmount, recvCurrency, date].join());
 
   return (
     <>

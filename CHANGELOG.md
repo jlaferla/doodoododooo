@@ -12,6 +12,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Charts: slider, touch and keyboard to compare any day, best and worst day to send, average, and an amount to compare
 - Rates table headings sort by any column, also on phones: lowest first, highest first, then back to most used first
 - "Try again" messages when rates can't be loaded, and loading messages while they are
+- Analytics count these actions: a conversion, a fee check, a partner link click, an export, a currency page and its period
 - Frontend tests for formatting, conversion, margin, Fee Checker and sorting, and for each page with a mocked API
 
 ### Changed
@@ -24,6 +25,8 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Charts say when past rates start late, have ended or are missing
 - Rates page: one row with a Filter and an Export button above the table
 - Currency news is hidden when it is more than 7 days old
+- Analytics count one page view per page visited
+- The site also works when the browser blocks saved settings
 - Improved database error handling and connection management
 - Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date
 - Wise banners are labelled as partner links, and the About page explains them and no longer says "no ads"
@@ -31,6 +34,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 ### Removed
 - PDF export on the rates page, and the libraries it used
 - Cards view on the rates page
+- The `react-ga4` package
 - Fonts and styles that are no longer used
 
 ## [1.0.0] - 2026-06-02

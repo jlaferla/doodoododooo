@@ -63,15 +63,6 @@
 
     <!-- ── Google AdSense ── -->
 
-    <!-- ── Google Analytics ── -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-5RN2X8MD4P"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-5RN2X8MD4P');
-    </script>
-
   <script>
     // GitHub Pages SPA fix — restore deep-link path from query string
     (function(l) {
@@ -85,6 +76,64 @@
       }
     }(window.location));
   </script>
+
+    <!-- ── Google Analytics ── -->
+    <!-- Page views and events are sent by src/analytics.js. Here: the tag, and a page address without the site's own query. -->
+    <script>
+      (function() {
+        if (!/^(www\.)?fxping\.co$/.test(window.location.hostname)) return;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function() { window.dataLayer.push(arguments); };
+
+        // Campaign parameters are the only part of the query that is kept
+        var query = new URLSearchParams(window.location.search), kept = new URLSearchParams();
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid', 'gbraid', 'wbraid'].forEach(function(name) {
+          if (query.get(name)) kept.set(name, query.get(name).slice(0, 100));
+        });
+        var referrer = document.referrer;
+        if (/^https?:\/\/(www\.)?fxping\.co([:/?#]|$)/i.test(referrer)) referrer = referrer.split(/[?#]/)[0];
+        window.fxpingPage = {
+          page_location: window.location.origin + window.location.pathname + (kept.toString() && '?' + kept),
+          page_referrer: referrer
+        };
+
+        // The tag can count address changes by itself, by wrapping pushState and replaceState and by listening for
+        // back and forward. Ignore that, and only that: the site counts its own pages.
+        try {
+          ['pushState', 'replaceState'].forEach(function(name) {
+            var original = window.history[name];
+            Object.defineProperty(window.history, name, { configurable: true, get: function() { return original; }, set: function() {} });
+          });
+          // Is the tag asking? Lines with our own address are left out, as a query could mention the tag's host.
+          var byTag = function() {
+            return String(new Error().stack).split('\n').some(function(line) {
+              return line.indexOf('googletagmanager.com') > -1 && line.indexOf(window.location.origin) < 0;
+            });
+          };
+          var listen = window.addEventListener;
+          window.addEventListener = function(type) {
+            if ((type === 'popstate' || type === 'hashchange') && byTag()) return;
+            listen.apply(this, arguments);
+          };
+          ['onpopstate', 'onhashchange'].forEach(function(name) {
+            var on = Object.getOwnPropertyDescriptor(window, name);
+            if (!on || !on.set) return;
+            Object.defineProperty(window, name, {
+              configurable: true, enumerable: true,
+              get: function() { return on.get.call(window); },
+              set: function(handler) { if (!byTag()) on.set.call(window, handler); }
+            });
+          });
+        } catch (e) { /* the page works without it */ }
+
+        window.gtag('js', new Date());
+        window.gtag('set', window.fxpingPage); // not in 'config', which later 'set' calls could not update
+        window.gtag('config', 'G-5RN2X8MD4P', { send_page_view: false });
+      })();
+    </script>
+    <!-- After the set-up: a tag the browser has saved can run at once -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-5RN2X8MD4P"></script>
+
   <script>
     (function() {
       try {

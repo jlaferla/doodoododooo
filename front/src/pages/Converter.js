@@ -2,11 +2,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import CurrencyDropdown from '../CurrencyDropdown';
+import { useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import {
   POPULAR, clipDecimals, crossRate, currencyName, formatAmount, formatInputAmount, formatRate, minorUnits,
   priorityFirst, withMargin,
 } from '../fx';
+import { load, save } from '../storage';
 import { AmountInput, Band, BigLine, Field, LoadError, NumberInput, SwapButton, WiseBanner } from '../ui';
 import { useRates } from '../useLoad';
 
@@ -17,7 +19,7 @@ const known = code => (code && currencyMapping[code.toUpperCase()] ? code.toUppe
 
 export default function Converter({ onBase }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [from, setFrom] = useState(() => known(searchParams.get('from')) || known(localStorage.getItem('fxping_base')) || 'USD');
+  const [from, setFrom] = useState(() => known(searchParams.get('from')) || known(load('fxping_base')) || 'USD');
   const [to, setTo]     = useState(() => known(searchParams.get('to')) || 'EUR');
   const [amount, setAmount] = useState(() => {
     const p = searchParams.get('amount')?.replace(/,/g, '');
@@ -71,6 +73,8 @@ export default function Converter({ onBase }) {
   const rate      = crossRate(rates, from, to);
   const missing   = [from, to].find(c => rates && !rates[c]);
 
+  useTrackResult('convert', num && rate !== null ? { from, to } : null, `${from}-${to}`, [from, to, amount, margin].join());
+
   const big = () => {
     if (!num) return ['Enter an amount'];
     if (status === 'loading') return ['Loading rates…'];
@@ -87,7 +91,7 @@ export default function Converter({ onBase }) {
           </Field>
           <Field id="from" label="From" className="pick">
             <CurrencyDropdown id="from" value={from} codes={codes}
-              onChange={c => { changeFrom(c); localStorage.setItem('fxping_base', c); }} />
+              onChange={c => { changeFrom(c); save('fxping_base', c); }} />
           </Field>
           <SwapButton onClick={swap} />
           <Field id="to" label="To" className="pick">
@@ -140,7 +144,7 @@ export default function Converter({ onBase }) {
             </section>
           )}
           {marginPct > 0 && (
-            <WiseBanner alt="Wise - mid-market exchange rate and fair fees"
+            <WiseBanner placement="converter" alt="Wise - mid-market exchange rate and fair fees"
               href="https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:1101l102638/pubref:homepage-converter" />
           )}
           <section className="card">
