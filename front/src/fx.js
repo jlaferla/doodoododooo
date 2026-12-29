@@ -138,7 +138,7 @@ export function matchesCurrency(code, query) {
 
 const MOST_USED = ['USD','EUR','GBP','AUD','CAD','AED','ZAR'];
 
-// sortBy: popular | code | numericCode | currency | location | rate
+// sortBy: popular | code | numericCode | currency | rate
 export function sortCodes(codes, { sortBy, order, rates }) {
   if (sortBy === 'popular') return priorityFirst(codes, MOST_USED);
   const meta = (c, key) => currencyMapping[c]?.[key] || '';
@@ -146,7 +146,6 @@ export function sortCodes(codes, { sortBy, order, rates }) {
     code:        (a, b) => a.localeCompare(b),
     numericCode: (a, b) => (parseInt(meta(a, 'numericCode'), 10) || 0) - (parseInt(meta(b, 'numericCode'), 10) || 0),
     currency:    (a, b) => currencyName(a).localeCompare(currencyName(b)),
-    location:    (a, b) => meta(a, 'location').localeCompare(meta(b, 'location')),
     rate:        (a, b) => rates[a] - rates[b],
   }[sortBy];
   const dir = order === 'desc' ? -1 : 1;

@@ -1,5 +1,5 @@
 // src/pages/Rates.js — every currency against one base, with sorting, filters and exports
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ReactGA from 'react-ga4';
 import CurrencyDropdown from '../CurrencyDropdown';
@@ -11,28 +11,25 @@ import {
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, Flag, LoadError, NumberInput } from '../ui';
 import { useRates } from '../useLoad';
+import { ExportMenu, RateFilter } from './RatesControls';
 import './Rates.css';
 
 const BASE_PRIORITY = ['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'ZAR'];
 const ALL_CODES     = priorityFirst(Object.keys(currencyMapping), BASE_PRIORITY); // until the rates arrive
 
-const SORTS = [
-  ['popular-asc',      'Most used'],
-  ['code-asc',         'Code, A to Z'],
-  ['code-desc',        'Code, Z to A'],
-  ['numericCode-asc',  'Numeric code, low to high'],
-  ['numericCode-desc', 'Numeric code, high to low'],
-  ['currency-asc',     'Currency name, A to Z'],
-  ['currency-desc',    'Currency name, Z to A'],
-  ['location-asc',     'Country or region, A to Z'],
-  ['location-desc',    'Country or region, Z to A'],
-  ['rate-asc',         'Rate, low to high'],
-  ['rate-desc',        'Rate, high to low'],
-];
+// What each column sorts by, and how the line above the table words it
+const COLUMNS = {
+  code:   { by: 'code',        name: 'code',          asc: 'A to Z',       desc: 'Z to A' },
+  number: { by: 'numericCode', name: 'numeric code',  asc: 'lowest first', desc: 'highest first' },
+  name:   { by: 'currency',    name: 'currency name', asc: 'A to Z',       desc: 'Z to A' },
+  rate:   { by: 'rate',        name: 'rate',          asc: 'lowest first', desc: 'highest first' },
+  mid:    { by: 'rate',        name: 'amount',        asc: 'lowest first', desc: 'highest first' },
+  after:  { by: 'rate',        name: 'amount',        asc: 'lowest first', desc: 'highest first' },
+};
 
 // `len` shrinks long figures so the columns always fit
-const Fig = ({ as: Tag = 'td', children, className = '' }) => (
-  <Tag className={`num fig ${className}`} style={{ '--len': children.length }}>{children}</Tag>
+const Fig = ({ children, className = '' }) => (
+  <td className={`num fig ${className}`} style={{ '--len': children.length }}>{children}</td>
 );
 
 const SortArrow = ({ order }) => (
@@ -44,23 +41,70 @@ const SortArrow = ({ order }) => (
   </svg>
 );
 
-function RateCard({ row, showMargin, margin, base }) {
+const phone = window.matchMedia?.('(max-width: 640px)'); // the width at which Rates.css drops the Rate column
+const watchPhone = notify => {
+  phone?.addEventListener?.('change', notify);
+  return () => phone?.removeEventListener?.('change', notify);
+};
+
+// Setting or clearing a margin can hide the sorted column. Mid-market has the same order, so it stands in.
+// Used only inside the small parts below: a turned phone must not redraw, and so recount, the whole page.
+function useShownSort(sort, showMargin) {
+  const isPhone = useSyncExternalStore(watchPhone, () => Boolean(phone?.matches));
+  const hidden  = (sort?.column === 'after' && !showMargin) || (sort?.column === 'rate' && showMargin && isPhone);
+  return hidden ? { ...sort, column: 'mid' } : sort;
+}
+
+function Headings({ sort, onSort, showMargin }) {
+  const shown = useShownSort(sort, showMargin);
+  // Lowest first, then highest first, then back to most used first
+  const next = column => {
+    if (shown?.column !== column) return { column, order: 'asc' };
+    return shown.order === 'asc' ? { column, order: 'desc' } : null;
+  };
+  const heading = (column, label, className = '') => {
+    const order = shown?.column === column ? shown.order : null;
+    return (
+      <th scope="col" className={`${className}${order ? ' is-sorted' : ''}`} aria-sort={{ asc: 'ascending', desc: 'descending' }[order] || 'none'}>
+        <button id={`sort-${column}`} type="button" className="sort" onClick={() => onSort(next(column))}>
+          {label}<SortArrow order={order} />
+        </button>
+      </th>
+    );
+  };
   return (
-    <Link to={`/currency/${row.code}`} state={{ base }} className="rate-card">
-      <span className="rate-card-head">
-        <Flag countryCode={row.meta.countryCode} />
-        <span className="rate-card-code">{row.code}</span>
-        <span className="muted small rate-card-name">{currencyName(row.code)}</span>
-      </span>
-      <span className="rate-card-row"><span>Rate</span><span>{formatRate(row.rate)}</span></span>
-      <Fig as="span">{formatAmount(row.converted, row.code)}</Fig>
-      {showMargin && (
-        <span className="rate-card-margin">
-          <span className="rate-card-row"><span>With {margin}% margin</span><span>{formatRate(row.marginRate)}</span></span>
-          <Fig as="span">{formatAmount(row.marginAmount, row.code)}</Fig>
-        </span>
-      )}
-    </Link>
+    <thead><tr>
+      {heading('code', 'Code', 'col-code')}
+      {heading('number', 'Numeric', 'col-iso wide-only')}
+      {heading('name', 'Currency', 'wide-only')}
+      {heading('rate', 'Rate', 'num col-rate')}
+      {heading('mid', 'Mid-market', 'num col-fig')}
+      {showMargin && heading('after', 'With margin', 'num col-fig col-margin')}
+    </tr></thead>
+  );
+}
+
+// The line under the count, and its Reset button. The button goes once pressed, so focus moves to the
+// column that was sorted, or to the search field when nothing matches and there are no headings.
+function Info({ children, sort, onSort, showMargin }) {
+  const shown = useShownSort(sort, showMargin);
+  const column = COLUMNS[shown?.column];
+  const reset = () => {
+    [`sort-${shown.column}`, 'sort-code', 'find'].some(id => {
+      const el = document.getElementById(id);
+      el?.focus();
+      return el && document.activeElement === el;
+    });
+    onSort(null);
+  };
+  return (
+    <div className={`rates-info${shown ? ' has-sort' : ''}`}>
+      <div aria-live="polite">
+        <p>{children}</p>
+        {shown && <p>Sorted by {column.name}, {column[shown.order]}</p>}
+      </div>
+      {shown && <button type="button" className="reset" onClick={reset} aria-label="Reset sorting">Reset</button>}
+    </div>
   );
 }
 
@@ -89,10 +133,9 @@ function Rates({ onBase }) {
     return String(Math.round(Math.min(parseFloat(p), 100) * 100000) / 100000);
   });
   const [find, setFind]             = useState('');
-  const [sort, setSort]             = useState({ by: 'popular', order: 'asc' });
+  const [sort, setSort]             = useState(null); // { column, order }, or null for most used first
   const [filterSide, setFilterSide] = useState('gt');
   const [filterRate, setFilterRate] = useState('');
-  const [view, setView] = useState(() => (localStorage.getItem('fxping_view') === 'cards' ? 'cards' : 'table'));
   const { status, data, retry } = useRates();
   const rates = data?.conversion_rates;
   // Fall back to the API's own base when the chosen one has no rate
@@ -103,6 +146,11 @@ function Rates({ onBase }) {
     ReactGA.send('pageview');
   }
 
+  // The cards view is gone, and with it the choice it saved
+  useEffect(() => {
+    try { localStorage.removeItem('fxping_view'); } catch { /* storage is blocked */ }
+  }, []);
+
   // Sync state → URL (replaceState so back button isn't polluted)
   useEffect(() => {
     setSearchParams({ base, amount: amount || '1000', margin: margin || '0' }, { replace: true });
@@ -112,6 +160,7 @@ function Rates({ onBase }) {
 
   const num       = parseFloat(amount) || 0;
   const marginPct = parseFloat(margin) || 0;
+  const showMargin = marginPct > 0;
 
   const rows = useMemo(() => {
     if (!rates?.[base]) return [];
@@ -122,7 +171,7 @@ function Rates({ onBase }) {
       const rate = crossRate(rates, base, c);
       return filterSide === 'gt' ? rate > limit : rate < limit;
     });
-    return sortCodes(codes, { sortBy: sort.by, order: sort.order, rates }).map(code => {
+    return sortCodes(codes, { sortBy: sort ? COLUMNS[sort.column].by : 'popular', order: sort?.order, rates }).map(code => {
       const rate = crossRate(rates, base, code);
       return {
         code, rate, meta: currencyMapping[code] || {},
@@ -150,22 +199,6 @@ function Rates({ onBase }) {
     }, null, 2));
   };
 
-  const changeView = next => { setView(next); localStorage.setItem('fxping_view', next); };
-
-  const heading = (key, label, className = '') => {
-    const on = sort.by === key;
-    const aria = on ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none';
-    return (
-      <th scope="col" className={className} aria-sort={aria}>
-        <button type="button" className="sort"
-          onClick={() => setSort({ by: key, order: on && sort.order === 'asc' ? 'desc' : 'asc' })}>
-          {label}<SortArrow order={on ? sort.order : null} />
-        </button>
-      </th>
-    );
-  };
-
-  const showMargin = marginPct > 0;
   const ready      = status === 'ready';
   const updated    = formatDate(data?.time_last_update_utc);
 
@@ -191,55 +224,25 @@ function Rates({ onBase }) {
       </Band>
 
       <main className="page rates">
-        <div className="rates-top">
-          <p className="muted" aria-live="polite">
-            {ready && <>Mid-market rates{updated && <>, updated {updated}</>}. <span className="nowrap">{rows.length} {rows.length === 1 ? 'currency' : 'currencies'}</span></>}
-            {status === 'loading' && 'Loading rates…'}
-          </p>
-          <div className="group" role="group" aria-label="Export this table">
-            <span className="group-label">Export</span>
-            <button type="button" className="btn-small" disabled={!rows.length} onClick={() => exportAs('csv')}>CSV</button>
-            <button type="button" className="btn-small" disabled={!rows.length} onClick={() => exportAs('json')}>JSON</button>
+        {status !== 'error' && (
+          <div className="rates-top">
+            <Info sort={ready ? sort : null} onSort={setSort} showMargin={showMargin}>
+              {ready && updated && <><span className="long">Mid-market rates, updated</span><span className="short">Updated</span> {updated} · </>}
+              {ready && `${rows.length} ${rows.length === 1 ? 'currency' : 'currencies'}`}
+            </Info>
+            <div className="rates-buttons">
+              <RateFilter side={filterSide} rate={filterRate} onSide={setFilterSide} onRate={setFilterRate} disabled={!ready} />
+              <ExportMenu onExport={exportAs} disabled={!rows.length} />
+            </div>
           </div>
-        </div>
-
-        <div className="rates-tools">
-          <div className="group group-sort">
-            <label className="group-label" htmlFor="sort">Sort by</label>
-            <select id="sort" className="select" value={`${sort.by}-${sort.order}`}
-              onChange={e => { const [by, order] = e.target.value.split('-'); setSort({ by, order }); }}>
-              {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </div>
-          <div className="group group-view" role="group" aria-label="View">
-            <button type="button" className="btn-small" aria-pressed={view === 'table'} onClick={() => changeView('table')}>Table</button>
-            <button type="button" className="btn-small" aria-pressed={view === 'cards'} onClick={() => changeView('cards')}>Cards</button>
-          </div>
-          <div className="group group-filter" role="group" aria-label="Filter by rate">
-            <label className="group-label" htmlFor="filter-side">Rate</label>
-            <select id="filter-side" className="select" value={filterSide} onChange={e => setFilterSide(e.target.value)}>
-              <option value="gt">above</option>
-              <option value="lt">below</option>
-            </select>
-            <input className="select filter-rate" type="text" inputMode="decimal" autoComplete="off" aria-label="Rate limit"
-              placeholder="Any" value={filterRate}
-              onChange={e => { if (/^[0-9]*\.?[0-9]*$/.test(e.target.value)) setFilterRate(e.target.value); }} />
-          </div>
-        </div>
+        )}
 
         {status === 'error' && <LoadError onRetry={retry} />}
-        {status === 'loading' && <p className="status rates-loading">Loading rates…</p>}
+        {status === 'loading' && <p className="status rates-loading" role="status">Loading rates…</p>}
 
-        {rows.length > 0 && view === 'table' && (
+        {rows.length > 0 && (
           <table className={`table rates-table${showMargin ? ' has-margin' : ''}`}>
-            <thead><tr>
-              {heading('code', 'Code', 'col-code')}
-              {heading('numericCode', 'Numeric', 'col-iso wide-only')}
-              {heading('currency', 'Currency', 'wide-only')}
-              {heading('rate', 'Rate', 'num col-rate')}
-              {heading('rate', 'Mid-market', 'num col-fig')}
-              {showMargin && heading('rate', 'With margin', 'num col-fig col-margin')}
-            </tr></thead>
+            <Headings sort={sort} onSort={setSort} showMargin={showMargin} />
             <tbody>
               {rows.map(row => (
                 <tr key={row.code}>
@@ -260,14 +263,9 @@ function Rates({ onBase }) {
             </tbody>
           </table>
         )}
-        {rows.length > 0 && view === 'cards' && (
-          <div className="rate-cards">
-            {rows.map(row => <RateCard key={row.code} row={row} showMargin={showMargin} margin={margin} base={base} />)}
-          </div>
-        )}
         {ready && rows.length === 0 && (
           <p className="status" role="status">
-            {find ? <>No currency matches “{find}”{filterRate && ' with that rate'}. Try a code such as GBP.</> : 'No currency has a rate in that range.'}
+            {find ? <>No currency matches “{find}”{!Number.isNaN(parseFloat(filterRate)) && ' with that rate'}. Try a code such as GBP.</> : 'No currency has a rate in that range.'}
           </p>
         )}
       </main>

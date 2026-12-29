@@ -115,7 +115,7 @@ describe('currency picker by keyboard', () => {
 describe('rates', () => {
   const codes = () => screen.getAllByRole('rowheader').map(th => th.textContent);
 
-  test('figures, sorting, search and rate filter', async () => {
+  test('figures and search', async () => {
     open('/rates?base=USD&amount=200&margin=5');
     expect(heading()).toBe('Exchange rates');
     expect(screen.getAllByText('Loading rates…').length).toBeGreaterThan(0);
@@ -128,31 +128,164 @@ describe('rates', () => {
     // 200 × 0.02 = 4, with 4 decimals
     expect(within(screen.getByText('Unidad de Fomento').closest('tr')).getByText('4.0000')).toBeInTheDocument();
 
-    const rate = screen.getByRole('button', { name: /^Rate/ });
-    userEvent.click(rate);
-    expect(codes()[0]).toBe('CLF');
-    expect(rate.closest('th')).toHaveAttribute('aria-sort', 'ascending');
-    userEvent.click(rate);
-    expect(codes()[0]).toBe('VND');
-    expect(rate.closest('th')).toHaveAttribute('aria-sort', 'descending');
-    userEvent.selectOptions(screen.getByLabelText('Sort by'), 'code-asc');
-    expect(codes()[0]).toBe('AED');
-
-    type('Rate limit', '100');
-    expect(codes()).toEqual(['JPY', 'VND']);
-    type('Rate limit', '');
     type('Find a currency', '392');
     expect(codes()).toEqual(['JPY']);
     type('Find a currency', 'zzz');
     expect(screen.getByText(/No currency matches “zzz”/)).toBeInTheDocument();
   });
 
-  test('cards view is remembered', async () => {
+  const loaded = async (path = '/rates') => { open(path); await screen.findByText('Kuwaiti dinar'); };
+  const order = () => codes().join(' ');
+  const MOST_USED = 'USD EUR GBP AED CLF INR JPY KWD VND';
+
+  test('a heading sorts lowest first, highest first, then back to most used first', async () => {
+    await loaded('/rates?margin=5');
+    for (const [label, wording] of [['Rate', 'rate'], ['Mid-market', 'amount'], ['With margin', 'amount']]) {
+      const button = screen.getByRole('button', { name: label });
+      const th = button.closest('th');
+      expect(th).toHaveAttribute('aria-sort', 'none');
+      userEvent.click(button);
+      expect(order()).toBe('CLF KWD GBP EUR USD AED INR JPY VND');
+      expect(th).toHaveAttribute('aria-sort', 'ascending');
+      expect(screen.getByText(`Sorted by ${wording}, lowest first`).closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+      userEvent.click(button);
+      expect(order()).toBe('VND JPY INR AED USD EUR GBP KWD CLF');
+      expect(th).toHaveAttribute('aria-sort', 'descending');
+      expect(document.querySelectorAll('th[aria-sort="none"]')).toHaveLength(5);
+      expect(screen.getByText(`Sorted by ${wording}, highest first`)).toBeInTheDocument();
+      userEvent.click(button);
+      expect(order()).toBe(MOST_USED);
+      expect(screen.queryByText(/^Sorted by/)).not.toBeInTheDocument();
+    }
+  });
+
+  test('sorting by code, reset, and changing column', async () => {
+    await loaded();
+    const code = screen.getByRole('button', { name: 'Code' });
+    userEvent.click(code);
+    expect(order()).toBe('AED CLF EUR GBP INR JPY KWD USD VND');
+    expect(screen.getByText('Sorted by code, A to Z')).toBeInTheDocument();
+    userEvent.click(screen.getByRole('button', { name: 'Reset sorting' }));
+    expect(order()).toBe(MOST_USED);
+    expect(code).toHaveFocus();
+    userEvent.click(code);
+    userEvent.click(code);
+    // Another column starts at lowest first: 392 JPY, 414 KWD, 704 VND, 784 AED, 826 GBP, 840 USD, 978 EUR, 990 CLF; 356 INR
+    userEvent.click(screen.getByRole('button', { name: 'Numeric' }));
+    expect(order()).toBe('INR JPY KWD VND AED GBP USD EUR CLF');
+  });
+
+  test('reset with no matches puts focus in the search field', async () => {
+    await loaded();
+    userEvent.click(screen.getByRole('button', { name: 'Code' }));
+    type('Find a currency', 'zzz');
+    userEvent.click(screen.getByRole('button', { name: 'Reset sorting' }));
+    expect(screen.getByLabelText('Find a currency')).toHaveFocus();
+  });
+
+  test('the sort stays when the margin column goes', async () => {
+    await loaded('/rates?margin=5');
+    userEvent.click(screen.getByRole('button', { name: 'With margin' }));
+    type('Margin, %', '');
+    expect(screen.queryByRole('button', { name: 'With margin' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mid-market' }).closest('th')).toHaveAttribute('aria-sort', 'ascending');
+  });
+
+  test('filter panel', async () => {
+    await loaded();
+    const button = screen.getByRole('button', { name: 'Filter' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const panel = within(screen.getByRole('dialog', { name: 'Filter by rate' }));
+    const input = panel.getByLabelText('Rate');
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: '100' } });
+    expect(codes()).toEqual(['JPY', 'VND']);
+    expect(button).toHaveTextContent('Rate above 100');
+    expect(button).toHaveClass('is-on');
+    userEvent.click(panel.getByRole('button', { name: 'Below' }));
+    expect(codes()).not.toContain('JPY');
+    expect(button).toHaveTextContent('Rate below 100');
+    fireEvent.change(input, { target: { value: '0.001' } });
+    expect(screen.getByText('No currency has a rate in that range.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+    userEvent.click(panel.getByRole('button', { name: 'Clear' }));
+    expect(order()).toBe(MOST_USED);
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(button).toHaveTextContent('Filter');
+    userEvent.click(button);
+    userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    userEvent.click(button);
+    // Handled, so the browser does not go on to click the button that gets focus
+    expect(fireEvent.keyDown(screen.getByLabelText('Rate'), { key: 'Enter' })).toBe(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    userEvent.click(button);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('export by keyboard follows the search, filter and sort', async () => {
+    const files = [];
+    URL.createObjectURL = blob => { files.push(blob); return 'blob:x'; };
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { files.push(this.download); });
+    const read = blob => new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsText(blob); });
+    await loaded();
+    type('Find a currency', 'd');
+    userEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '1.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rate' }));
+    const shown = codes();
+    expect(shown).toEqual(['VND', 'INR', 'AED']);
+
+    const button = screen.getByRole('button', { name: 'Export' });
+    expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    fireEvent.keyDown(button, { key: 'ArrowDown' });
+    const [csv, json] = screen.getAllByRole('menuitem');
+    expect(csv).toHaveTextContent('CSV for Excel or Sheets');
+    expect(json).toHaveTextContent('JSON for developers');
+    expect(csv).toHaveFocus();
+    fireEvent.keyDown(csv, { key: 'ArrowUp' });
+    expect(json).toHaveFocus();
+    fireEvent.keyDown(json, { key: 'ArrowDown' });
+    expect(csv).toHaveFocus();
+    fireEvent.keyDown(csv, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(files).toEqual([]);
+
+    userEvent.click(button);
+    userEvent.click(screen.getByRole('menuitem', { name: /JSON/ }));
+    expect(files[1]).toBe('exchange_rates.json');
+    expect(JSON.parse(await read(files[0])).rates.map(r => r.currency_code)).toEqual(shown);
+    expect(button).toHaveFocus();
+    userEvent.click(button);
+    userEvent.click(screen.getByRole('menuitem', { name: /CSV/ }));
+    expect(files[3]).toBe('exchange_rates.csv');
+    expect((await read(files[2])).split('\r\n').slice(1).map(line => line.slice(0, 3))).toEqual(shown);
+    click.mockRestore();
+    delete URL.createObjectURL;
+  });
+
+  test('a saved cards view is ignored and cleared', async () => {
+    localStorage.setItem('fxping_view', 'cards');
+    await loaded();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cards' })).not.toBeInTheDocument();
+    expect(localStorage.getItem('fxping_view')).toBeNull();
+  });
+
+  test('the controls are hidden when rates cannot be loaded', async () => {
+    answers.rates = () => reply({}, 500);
     open('/rates');
-    await screen.findByText('Kuwaiti dinar');
-    userEvent.click(screen.getByRole('button', { name: 'Cards' }));
-    expect(localStorage.getItem('fxping_view')).toBe('cards');
-    expect(document.querySelectorAll('.rate-card')).toHaveLength(9);
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
   });
 });
 

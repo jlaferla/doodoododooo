@@ -10,7 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Backend tests (`back/tests/`)
 - CSV and JSON exports include each currency's ISO numeric code and minor unit; amounts use that number of decimals, and CSV fields with commas are quoted
 - Charts: slider, touch and keyboard to compare any day, best and worst day to send, average, and an amount to compare
-- Rates can be sorted by every column, also on phones and in cards view
+- Rates table headings sort by any column, also on phones: lowest first, highest first, then back to most used first
 - "Try again" messages when rates can't be loaded, and loading messages while they are
 - Frontend tests for formatting, conversion, margin, Fee Checker and sorting, and for each page with a mocked API
 
@@ -22,6 +22,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - The currency picker works fully by keyboard and also finds euro countries by name
 - Long amounts stay fully visible in every amount field, on any screen width
 - Charts say when past rates start late, have ended or are missing
+- Rates page: one row with a Filter and an Export button above the table
 - Currency news is hidden when it is more than 7 days old
 - Improved database error handling and connection management
 - Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date
@@ -29,6 +30,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 
 ### Removed
 - PDF export on the rates page, and the libraries it used
+- Cards view on the rates page
 - Fonts and styles that are no longer used
 
 ## [1.0.0] - 2026-06-02

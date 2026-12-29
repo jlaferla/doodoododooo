@@ -109,8 +109,6 @@ describe('sortCodes', () => {
   test('numeric code', () => expect(by('numericCode')).toBe('JPY AED GBP USD EUR CLF'));
   // Euro, Japanese yen, Pound sterling, UAE dirham, Unidad de Fomento, US dollar
   test('name', () => expect(by('currency')).toBe('EUR JPY GBP AED CLF USD'));
-  // Chile, European Union, Japan, United Arab Emirates, United Kingdom, United States
-  test('location', () => expect(by('location')).toBe('CLF EUR JPY AED GBP USD'));
   test('rate', () => {
     expect(by('rate')).toBe('CLF GBP EUR USD AED JPY');
     expect(by('rate', 'desc')).toBe('JPY AED USD EUR GBP CLF');
