@@ -8,6 +8,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 
 ### Added
 - Backend tests (`back/tests/`)
+- CSV, PDF and JSON exports include each currency's ISO numeric code and minor unit; amounts use that number of decimals, and CSV fields with commas are quoted
 
 ### Changed
 - Improved database error handling and connection management
