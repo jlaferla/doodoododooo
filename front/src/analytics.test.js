@@ -80,6 +80,30 @@ test('the page loads the tag once, after the set-up', () => {
   expect(HTML.split('googletagmanager.com/gtag/js')).toHaveLength(2);
 });
 
+// First in this file, as a visit is counted once per load
+test('our own counts follow the same pages and actions, plus sorting, filtering and the theme', async () => {
+  navigator.sendBeacon = jest.fn(() => true);
+  await visit('/rates?base=USD&amount=98765&margin=4.321&utm_source=news');
+  fireEvent.click(screen.getByRole('button', { name: 'Rate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Rate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+  fireEvent.change(screen.getByLabelText('Rate', { selector: 'input' }), { target: { value: '77' } });
+  fireEvent.click(screen.getByRole('button', { name: /dark mode/ }));
+  await follow('Convert');
+  type('Amount', '55555');
+  await settle(3000);
+  window.dispatchEvent(new Event('pagehide'));
+  const own = navigator.sendBeacon.mock.calls.flatMap(([, body]) => JSON.parse(body).events);
+  delete navigator.sendBeacon;
+  expect(own.filter(([metric]) => !['device', 'site', 'zone', 'time'].includes(metric))).toEqual([
+    ['visit', 'all'], ['campaign', 'news'], ['entry', 'rates'], ['page', 'rates'], ['visit_page', 'rates'],
+    ['visit_tool', 'sort'], ['visit_tool', 'any'], ['visit_tool', 'filter'], ['visit_tool', 'theme'],
+    ['step', 'rates>convert'], ['page', 'convert'], ['visit_page', 'convert'], ['convert', 'USD-EUR'], ['visit_tool', 'convert'],
+  ]);
+  expect(JSON.stringify(own)).not.toMatch(/98765|4\.321|77|55555/);
+  expect(events().map(params => Object.keys(params))).toHaveLength(3); // to Google: two page views and one conversion
+});
+
 describe('page views', () => {
   test('one per page, with its own title, also with back and forward', async () => {
     await visit('/');

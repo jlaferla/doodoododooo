@@ -1,7 +1,9 @@
-// src/analytics.js — page views and events for Google Analytics, set up in public/index.html.
+// src/analytics.js — page views and events for Google Analytics, set up in public/index.html, and for our own
+// counts in usage.js.
 // Send only what is listed here: never amounts, margins, rates, dates or anything typed.
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { countAction, countPage } from './usage';
 
 // Silent on other hosts and when the tag is missing or blocked. Never throws.
 function send(...args) {
@@ -10,7 +12,10 @@ function send(...args) {
   } catch { /* counting must never break the page */ }
 }
 
-export const track = (event, params) => send('event', event, params);
+export const track = (event, params) => {
+  send('event', event, params);
+  countAction(event, params);
+};
 
 // For effects: runs `fn` after `ms`, unless the effect is cleaned up first
 export const later = (fn, ms = 0) => {
@@ -34,7 +39,11 @@ function trackPage() {
 // One page view per path. It waits until the new page has set its title, and skips an address that only redirects.
 export function PageViews() {
   const { pathname } = useLocation();
-  useEffect(() => later(() => { if (window.location.pathname === pathname) trackPage(); }), [pathname]);
+  useEffect(() => later(() => {
+    if (window.location.pathname !== pathname) return;
+    countPage(pathname); // first, as it reads the landing address that trackPage replaces
+    if (pathname !== '/stats') trackPage(); // the owner's dashboard
+  }), [pathname]);
   return null;
 }
 

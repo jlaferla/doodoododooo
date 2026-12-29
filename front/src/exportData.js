@@ -45,3 +45,12 @@ export const toCSV = rows =>
 
 export const toJSONRates = rows =>
   rows.map(r => Object.fromEntries(COLUMNS.map((c, i) => [c.key, r[i]])));
+
+export function download(name, type, text) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}

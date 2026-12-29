@@ -2,6 +2,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { chartLink } from './fx';
+import { countTool } from './usage';
 
 const IconMoon = () => <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>;
 const IconSun = () => (
@@ -35,7 +36,7 @@ function Header({ base, darkMode, onToggleDark }) {
           <Link key={label} to={to} state={linkState} aria-current={on ? 'page' : within ? 'true' : undefined}>{label}</Link>
         ))}
       </nav>
-      <button type="button" className="btn-theme" onClick={onToggleDark} aria-label={themeLabel} title={themeLabel}>
+      <button type="button" className="btn-theme" onClick={() => { onToggleDark(); countTool('theme', false); }} aria-label={themeLabel} title={themeLabel}>
         <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {darkMode ? <IconSun /> : <IconMoon />}
         </svg>
