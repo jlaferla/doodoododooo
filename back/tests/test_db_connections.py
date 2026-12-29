@@ -121,6 +121,7 @@ def server(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgres://test")
     monkeypatch.setattr(backend, "_pool", None)
     monkeypatch.setattr(backend, "exchange_data", {})
+    monkeypatch.setattr(backend, "_table_ready", True)
     monkeypatch.setattr(backend.limiter, "enabled", False)
     return fake
 
@@ -140,15 +141,10 @@ def client(server):
 
 @pytest.fixture
 def rates_api(monkeypatch):
-    class Response:
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return {"conversion_rates": {"EUR": 0.8, "GBP": 0.6},
-                    "time_last_update_unix": 1796083200}  # 2026-12-01 UTC
-
-    monkeypatch.setattr(backend.requests, "get", lambda *a, **k: Response())
+    rates = {f"X{a}{b}": 1.5 for a in "ABCDEFGHIJ" for b in "ABCDEFGHIJ"}
+    reply = {"result": "success", "base_code": "USD",
+             "conversion_rates": {"USD": 1, "EUR": 0.8, "GBP": 0.6, **rates}}
+    monkeypatch.setattr(backend, "download_rates", lambda: reply)
 
 
 def assert_nothing_checked_out(pool):
@@ -335,9 +331,10 @@ def test_history_default_dates(client, pool):
 
 
 @pytest.mark.parametrize("url", ENDPOINTS)
-def test_missing_database_url_gives_503(client, monkeypatch, url):
+def test_missing_database_url_gives_503(client, monkeypatch, capsys, url):
     monkeypatch.delenv("DATABASE_URL")
     for _ in range(POOL_MAX + 1):
         response = client.get(url)
         assert response.status_code == 503
-        assert response.get_json() == {"error": "DATABASE_URL environment variable is not set."}
+        assert "endpoint unavailable: RuntimeError" in capsys.readouterr().out
+        assert response.get_json() == {"error": "Historical data is not available right now."}
