@@ -93,6 +93,9 @@ body {
   font-size: 0.875rem; margin-bottom: 1.5rem;
 }
 
+/* Line under partner banners */
+.partner-note { margin-top: 0.4rem; font-size: 0.75rem; color: var(--text-2); }
+
 /* Search + toggle row */
 .search-bar-row {
   display: flex; align-items: center; justify-content: space-between;

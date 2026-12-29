@@ -13,6 +13,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 ### Changed
 - Improved database error handling and connection management
 - Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date
+- Wise banners are labelled as partner links, and the About page explains them and no longer says "no ads"
 
 ### Removed
 - PDF export on the rates page, and the libraries it used
