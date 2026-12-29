@@ -3,57 +3,38 @@ import { LegalPage } from '../ui';
 
 function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy" updated="Last updated March 2026">
-      <h2>What we collect</h2>
-      <p>
-        FX Ping does not require an account, login, or any personal information to use.
-      </p>
+    <LegalPage title="Privacy Policy" updated="Last updated December 2026">
+      <p>FX Ping is free to use without an account. We don't ask for your name or email address.</p>
+
+      <h2>Analytics and cookies</h2>
       <p>
         We use <a href="https://analytics.google.com" target="_blank" rel="noopener noreferrer">Google Analytics</a> to
-        collect anonymised usage data — pages visited, session duration, device type, and approximate
-        location (country level). This data is used solely to understand how the site is used and to
-        improve it. No personally identifiable information is collected or stored.
+        see how the site is used, such as which pages and tools people use and roughly where they are. Google uses
+        cookies and your IP address to do this.
+        See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses this information</a>.
+        We set it up to leave out the amounts and margins you type.
       </p>
 
-      <h2>Cookies</h2>
+      <h2>Your settings</h2>
       <p>
-        Google Analytics sets cookies to distinguish users and sessions. These are analytics-only
-        cookies and do not track you across other websites for advertising purposes.
-      </p>
-      <p>
-        FX Ping also stores your selected base currency and light or dark mode choice in your
-        browser's <code>localStorage</code>. This data never leaves your device.
+        Your browser remembers your base currency and your light or dark mode choice. If you share a link from the
+        converter or the rates page, it includes the currencies, amount and margin you entered.
       </p>
 
-      <h2>Third-party services</h2>
-      <ul>
-        <li>
-          <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a>{' '}
-          — provides live exchange rate data. Your requests are routed through our backend; your IP
-          address is not forwarded to ExchangeRate-API.
-        </li>
-        <li>
-          <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>{' '}
-          — provides historical rate data. Requests are made directly from your browser to the
-          Frankfurter API.
-        </li>
-        <li>
-          <a href="https://flagcdn.com" target="_blank" rel="noopener noreferrer">flagcdn.com</a>{' '}
-          — serves country flag images. Requests are made directly from your browser.
-        </li>
-      </ul>
-
-      <h2>Data sharing</h2>
+      <h2>Other services</h2>
       <p>
-        We do not sell, rent, or share your data with any third parties beyond the analytics and
-        API services described above.
+        We use outside services for hosting, exchange rates, fonts, flag images, news and partner banners. Like any
+        website, they receive your IP address when they load.
       </p>
 
-      <h2>Changes to this policy</h2>
+      <h2>Partner links</h2>
       <p>
-        This policy may be updated from time to time. The date at the top of this page reflects
-        the most recent revision.
+        Some links, such as those to Wise, are partner links. If you click one, Wise can see that you came from
+        FX Ping, and we may earn a commission.
       </p>
+
+      <h2>Your data</h2>
+      <p>We do not sell your data. If this page changes, we update the date at the top.</p>
     </LegalPage>
   );
 }

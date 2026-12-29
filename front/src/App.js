@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import './App.css';
+import { PageViews } from './analytics';
+import { load, save } from './storage';
 import Header from './Header';
 import Footer from './Footer';
 import Converter from './pages/Converter';
@@ -30,21 +32,22 @@ function CanonicalUpdater() {
 }
 
 function App() {
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('fxping_theme') === 'dark');
+  const [darkMode, setDarkMode] = useState(() => load('fxping_theme') === 'dark');
   // The currency last converted from, used by the Charts link in the header
   const [params] = useSearchParams();
   const [base, setBase] = useState(() =>
-    (params.get('base') || params.get('from') || localStorage.getItem('fxping_base') || 'USD').toUpperCase());
+    (params.get('base') || params.get('from') || load('fxping_base') || 'USD').toUpperCase());
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-    localStorage.setItem('fxping_theme', darkMode ? 'dark' : 'light');
+    save('fxping_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
   return (
     <div className="site">
       <ScrollToTop />
       <CanonicalUpdater />
+      <PageViews />
       <Header base={base} darkMode={darkMode} onToggleDark={() => setDarkMode(v => !v)} />
       <Routes>
         <Route path="/"               element={<Converter onBase={setBase} />} />

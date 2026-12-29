@@ -459,3 +459,26 @@ test('dark mode is remembered, and the header marks the current page', () => {
   userEvent.click(screen.getByRole('link', { name: 'Guides' }));
   expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute('aria-current', 'page');
 });
+
+test('blocked storage leaves every page working, with the defaults', async () => {
+  const original = Object.getOwnPropertyDescriptor(window, 'localStorage');
+  Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('Access is denied'); } });
+  try {
+    for (const path of ['/', '/rates', '/fee-checker', '/currency/GBP', '/blog', '/about']) {
+      const { unmount } = open(path);
+      expect(heading()).toBeTruthy();
+      unmount();
+    }
+    open('/rates');
+    await waitFor(() => expect(big()).toBe('1,000 USD in every currency'));
+    await screen.findByRole('link', { name: 'KWD' });
+    userEvent.click(document.getElementById('base'));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'GBP' } });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(big()).toBe('1,000 GBP in every currency');
+    userEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  } finally {
+    Object.defineProperty(window, 'localStorage', original);
+  }
+});

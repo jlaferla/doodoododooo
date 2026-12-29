@@ -1,6 +1,7 @@
 // src/ui.js — small pieces shared by the pages
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { track } from './analytics';
 import { cleanPastedAmount, inputWidth, isAmount, withCommas } from './fx';
 
 // The coloured block under the header: plain-words title, big line, then the page's controls
@@ -100,9 +101,9 @@ export const Flag = ({ countryCode, className = '' }) => (countryCode ? (
 
 export const PartnerNote = () => <p className="partner-note">Partner link. We may earn a commission.</p>;
 
-export const WiseBanner = ({ href, alt }) => (
+export const WiseBanner = ({ href, alt, placement }) => (
   <div className="wise">
-    <a href={href} rel="sponsored noopener noreferrer" target="_blank">
+    <a href={href} rel="sponsored noopener noreferrer" target="_blank" onClick={() => track('partner_click', { placement })}>
       <img src="https://wise-creative.prf.hn/source/camref:1011l5EJVV/creativeref:1101l102638" width="1456" height="180" alt={alt} />
     </a>
     <PartnerNote />

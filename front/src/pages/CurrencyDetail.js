@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import CurrencyDropdown from '../CurrencyDropdown';
+import { later, track } from '../analytics';
 import RateChart, { chartShape } from '../RateChart';
 import currencyMapping from '../currencyMapping.json';
 import {
@@ -179,6 +180,8 @@ function Pair({ to, from, meta, supported }) {
   const history = useLoad(supported ? `${from}-${to}-${period.label}` : null, () => getHistory(from, to, period.days));
   const points  = history.data?.length ? history.data : null;
 
+  useEffect(() => later(() => track('chart_view', { from, to })), [from, to]);
+
   // A chosen day belongs to one pair and period
   useEffect(() => { setPicked(null); }, [from, to, period]);
   useEffect(() => { setAmount(a => clipDecimals(a, minorUnits(from))); }, [from]);
@@ -186,6 +189,11 @@ function Pair({ to, from, meta, supported }) {
   // Today's rate from the main source; the last charted rate if that can't be reached
   const now     = crossRate(live.data?.conversion_rates, from, to) ?? (live.status !== 'loading' && points ? points[points.length - 1].rate : null);
   const waiting = live.status === 'loading' || (history.status === 'loading' && supported);
+
+  const changePeriod = p => {
+    setPeriod(p);
+    if (p !== period) track('chart_period', { period: p.label });
+  };
 
   const nothing = live.status === 'error' && (!supported || (!points && history.status !== 'loading'));
 
@@ -226,7 +234,7 @@ function Pair({ to, from, meta, supported }) {
         )}
         {supported ? !nothing && (
           <>
-            <History history={history} period={period} onPeriod={setPeriod} from={from} to={to} amount={amount} picked={picked} onPick={setPicked} />
+            <History history={history} period={period} onPeriod={changePeriod} from={from} to={to} amount={amount} picked={picked} onPick={setPicked} />
             {(points || history.status === 'loading') && <Glance points={points} period={period} />}
           </>
         ) : (

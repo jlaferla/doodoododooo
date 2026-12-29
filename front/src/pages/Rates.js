@@ -1,14 +1,15 @@
 // src/pages/Rates.js — every currency against one base, with sorting, filters and exports
 import React, { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import ReactGA from 'react-ga4';
 import CurrencyDropdown from '../CurrencyDropdown';
+import { track } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import { buildExportRows, toCSV, toJSONRates } from '../exportData';
 import {
   EXCLUDED, crossRate, currencyName, formatAmount, formatDate, formatInputAmount, formatRate, matchesCurrency,
   minorUnits, priorityFirst, sortCodes, withMargin,
 } from '../fx';
+import { load, save } from '../storage';
 import { AmountInput, Band, BigLine, Field, Flag, LoadError, NumberInput } from '../ui';
 import { useRates } from '../useLoad';
 import { ExportMenu, RateFilter } from './RatesControls';
@@ -48,7 +49,7 @@ const watchPhone = notify => {
 };
 
 // Setting or clearing a margin can hide the sorted column. Mid-market has the same order, so it stands in.
-// Used only inside the small parts below: a turned phone must not redraw, and so recount, the whole page.
+// Used only inside the small parts below: a turned phone must not redraw the whole page.
 function useShownSort(sort, showMargin) {
   const isPhone = useSyncExternalStore(watchPhone, () => Boolean(phone?.matches));
   const hidden  = (sort?.column === 'after' && !showMargin) || (sort?.column === 'rate' && showMargin && isPhone);
@@ -125,7 +126,7 @@ function Rates({ onBase }) {
   });
   const [chosen, setChosen] = useState(() => {
     const p = searchParams.get('base')?.toUpperCase();
-    return (p && currencyMapping[p]) ? p : localStorage.getItem('fxping_base') || 'USD';
+    return (p && currencyMapping[p]) ? p : load('fxping_base') || 'USD';
   });
   const [margin, setMargin] = useState(() => {
     const p = searchParams.get('margin');
@@ -140,11 +141,6 @@ function Rates({ onBase }) {
   const rates = data?.conversion_rates;
   // Fall back to the API's own base when the chosen one has no rate
   const base = !rates || rates[chosen] ? chosen : data.base_code || 'USD';
-
-  if (window.location.hostname === 'fxping.co') {
-    ReactGA.initialize('G-5RN2X8MD4P');
-    ReactGA.send('pageview');
-  }
 
   // The cards view is gone, and with it the choice it saved
   useEffect(() => {
@@ -211,7 +207,7 @@ function Rates({ onBase }) {
           </Field>
           <Field id="base" label="Currency" className="pick">
             <CurrencyDropdown id="base" value={base} codes={rates ? priorityFirst(Object.keys(rates), BASE_PRIORITY) : ALL_CODES}
-              onChange={c => { setChosen(c); localStorage.setItem('fxping_base', c); }} />
+              onChange={c => { setChosen(c); save('fxping_base', c); }} />
           </Field>
           <Field id="margin" label="Margin, %" className="rates-margin">
             <NumberInput id="margin" value={margin} onChange={changeMargin} />
@@ -232,7 +228,7 @@ function Rates({ onBase }) {
             </Info>
             <div className="rates-buttons">
               <RateFilter side={filterSide} rate={filterRate} onSide={setFilterSide} onRate={setFilterRate} disabled={!ready} />
-              <ExportMenu onExport={exportAs} disabled={!rows.length} />
+              <ExportMenu onExport={format => { exportAs(format); track('export_rates', { format }); }} disabled={!rows.length} />
             </div>
           </div>
         )}
