@@ -1,5 +1,5 @@
 // src/App.js — routes and the frame every page sits in
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import './App.css';
 import { PageViews } from './analytics';
@@ -15,6 +15,8 @@ import BlogPost from './pages/BlogPost';
 import About from './pages/About';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import Terms from './pages/Terms';
+
+const Stats = lazy(() => import('./pages/Stats')); // only the owner opens it
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -59,6 +61,7 @@ function App() {
         <Route path="/blog"           element={<Blog />} />
         <Route path="/blog/:slug"     element={<BlogPost />} />
         <Route path="/fee-checker"    element={<MarginCalculator />} />
+        <Route path="/stats"          element={<Suspense fallback={null}><Stats /></Suspense>} />
         <Route path="/margin"         element={<Navigate to="/fee-checker" replace />} />
         <Route path="*"               element={<Navigate to="/" replace />} />
       </Routes>
