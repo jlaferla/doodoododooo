@@ -5,8 +5,7 @@ import ReactGA from 'react-ga4';
 import './App.css';
 import 'flag-icons/css/flag-icons.min.css';
 import currencyMapping from './currencyMapping.json';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { buildExportRows, toCSV, toJSONRates } from './exportData';
 import Header from './Header';
 import Footer from './Footer';
 import About from './pages/About';
@@ -305,35 +304,22 @@ function ConversionUI({ darkMode, onToggleDark }) {
   }, [data, selectedBase, amount, margin, filterText, searchTerm, rateFilterComparison, rateFilterValue, sortBy, sortOrder]);
 
   // Export helpers
-  const getExportData = () => {
-    const headers = ['Currency Code','Currency','Location','Rate','Converted Amount','Margined Rate','Margined Amount'];
-    const factor  = 1 + (parseFloat(margin)||0)/100;
-    const rows = getDisplayCodes().map(code => {
-      const rate = code === selectedBase ? 1 : (data.conversion_rates[code] || 0) / data.conversion_rates[selectedBase];
-      const converted = rate*(parseFloat(amount)||0);
-      const units     = Number(currencyMapping[code]?.minorUnits??2);
-      const decimals  = units===0?0:units===3?3:2;
-      return [code, currencyMapping[code]?.currency||'', currencyMapping[code]?.location||'', rate.toFixed(4), converted.toFixed(decimals), (rate*factor).toFixed(4), (converted*factor).toFixed(decimals)];
-    });
-    return [headers, ...rows];
-  };
-  const exportToCSV   = dt => { const csv=dt.map(r=>r.join(',')).join('\n'); const b=new Blob([csv],{type:'text/csv'}); const l=document.createElement('a'); l.href=URL.createObjectURL(b); l.download='exchange_rates.csv'; document.body.appendChild(l); l.click(); document.body.removeChild(l); };
-  const exportToPDF   = dt => { const doc=new jsPDF(); autoTable(doc,{head:[dt[0]],body:dt.slice(1),styles:{fontSize:8},headStyles:{fillColor:[30,58,95]}}); doc.save('exchange_rates.pdf'); };
-  const exportToJSON  = dt => {
-    const [headers, ...rows] = dt;
+  const getExportRows = () => buildExportRows({ codes: getDisplayCodes(), rates: data.conversion_rates, base: selectedBase, amount, margin });
+  const exportToCSV   = rows => { const b=new Blob([toCSV(rows)],{type:'text/csv'}); const l=document.createElement('a'); l.href=URL.createObjectURL(b); l.download='exchange_rates.csv'; document.body.appendChild(l); l.click(); document.body.removeChild(l); };
+  const exportToJSON  = rows => {
     const json = {
       base: selectedBase,
       amount: parseFloat(amount) || 0,
       margin: parseFloat(margin) || 0,
       timestamp: new Date().toISOString(),
-      rates: rows.map(r => Object.fromEntries(headers.map((h, i) => [h.toLowerCase().replace(/ /g,'_'), r[i]])))
+      rates: toJSONRates(rows)
     };
     const b = new Blob([JSON.stringify(json, null, 2)], {type:'application/json'});
     const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'exchange_rates.json'; document.body.appendChild(l); l.click(); document.body.removeChild(l);
   };
   const handleExportSelection = fmt => {
-    const dt=getExportData();
-    if(fmt==='csv') exportToCSV(dt); else if(fmt==='pdf') exportToPDF(dt); else if(fmt==='json') exportToJSON(dt);
+    const rows=getExportRows();
+    if(fmt==='csv') exportToCSV(rows); else if(fmt==='json') exportToJSON(rows);
   };
 
   const codesToDisplay = getDisplayCodes();
@@ -396,7 +382,6 @@ function ConversionUI({ darkMode, onToggleDark }) {
               {exportMenuVisible && (
                 <div className="export-menu">
                   <button onMouseDown={e => { e.preventDefault(); handleExportSelection('csv');  setExportMenuVisible(false); }}>CSV</button>
-                  <button onMouseDown={e => { e.preventDefault(); handleExportSelection('pdf');  setExportMenuVisible(false); }}>PDF</button>
                   <button onMouseDown={e => { e.preventDefault(); handleExportSelection('json'); setExportMenuVisible(false); }}>JSON</button>
                 </div>
               )}
