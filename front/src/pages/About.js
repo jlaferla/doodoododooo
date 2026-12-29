@@ -3,7 +3,7 @@ import { LegalPage } from '../ui';
 
 function About() {
   return (
-    <LegalPage title="About FX Ping" updated="Last updated March 2026">
+    <LegalPage title="About FX Ping" updated="Last updated December 2026">
       <h2>What is FX Ping?</h2>
       <p>
         FX Ping is a free currency converter and FX margin calculator. It lets you check live

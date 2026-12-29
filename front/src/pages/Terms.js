@@ -3,7 +3,7 @@ import { LegalPage } from '../ui';
 
 function Terms() {
   return (
-    <LegalPage title="Terms of Use" updated="Last updated March 2026">
+    <LegalPage title="Terms of Use" updated="Last updated December 2026">
       <h2>Indicative rates only</h2>
       <p>
         All exchange rates displayed on FX Ping are indicative mid-market rates for reference
@@ -21,6 +21,9 @@ function Terms() {
         calculator is a tool to illustrate the effect of a percentage spread — it does not
         represent any specific product or provider's pricing.
       </p>
+
+      <h2>Partner links</h2>
+      <p>Some links, such as those to Wise, are partner links. We may earn a commission if you use them.</p>
 
       <h2>Accuracy</h2>
       <p>
