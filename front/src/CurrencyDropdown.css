@@ -31,7 +31,7 @@
 .cdd-option.is-active .cdd-name { color: inherit; }
 .cdd-empty { padding: 14px 16px 18px; }
 
-@media (max-width: 640px) {
+@media (max-width: 860px) {
   .cdd-trigger { gap: 6px; padding: 0 10px; }
   .cdd-trigger .flag { width: 20px; height: 15px; }
 }

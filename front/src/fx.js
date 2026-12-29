@@ -58,6 +58,10 @@ export const withCommas = raw => {
   return dec !== undefined ? `${grouped}.${dec}` : grouped;
 };
 
+// Width of a number in the field's bold type, in em, rounded up. The CSS shrinks the text to fit from this.
+export const inputWidth = text =>
+  Math.ceil([...(text || '')].reduce((sum, ch) => sum + (ch === ',' || ch === '.' ? 0.32 : 0.68), 0) * 100) / 100;
+
 export const clipDecimals = (raw, dp) => {
   if (!raw.includes('.')) return raw;
   const [int, dec] = raw.split('.');
@@ -96,6 +100,23 @@ export function checkFee({ midRate, sent, received }) {
     costSent: costReceived / midRate,
     marginPct: (1 - yourRate / midRate) * 100, // above zero: the provider kept this much
   };
+}
+
+// The heading and verdict for a result. `code` is the currency received.
+export function describeFee({ marginPct, costReceived }, code) {
+  const smallest = 0.5 / 10 ** minorUnits(code); // less than this shows as 0
+  const pct = Math.abs(marginPct).toFixed(2);
+  if (marginPct < -1e-9) { // above mid-market; anything closer is a rounding error in the sum
+    const shows = costReceived < -smallest;
+    return {
+      heading: shows ? 'Better than mid-market by' : 'No hidden fee',
+      verdict: pct === '0.00' ? 'Slightly in your favour' : `${pct}% in your favour`,
+      amount: shows ? -costReceived : 0,
+      isCost: false,
+    };
+  }
+  const isCost = costReceived > smallest;
+  return { heading: 'Hidden fee', verdict: `${pct}%. ${feeBand(Math.max(0, marginPct))}`, amount: isCost ? costReceived : 0, isCost };
 }
 
 export const feeBand = pct =>
@@ -145,3 +166,20 @@ export const chartLink = base => {
   const from = CHARTED.includes(base) ? base : 'USD';
   return { to: `/currency/${['USD', 'EUR'].find(c => c !== from)}`, state: { base: from } };
 };
+
+const DAY = 86400000;
+const daysBetween = (from, to) => (new Date(to) - new Date(from)) / DAY;
+
+// What the charted points say about the change. Weekends and holidays leave gaps of a few days,
+// so only longer ones count as history that starts late or has ended.
+export function describeChange({ points, from, to, start, end, ago }) {
+  const first = points[0];
+  const last  = points[points.length - 1];
+  if (daysBetween(last.date, end) > 10) return `Past rates for ${from} to ${to} end on ${formatDate(last.date)}.`;
+  if (points.length < 2) return '';
+  const change = (last.rate / first.rate - 1) * 100;
+  const late   = daysBetween(start, first.date) > 5;
+  if (Math.abs(change) < 0.05) return late ? `About the same since ${formatDate(first.date)}.` : `About the same as ${ago}.`;
+  const moved = `${from} buys ${Math.abs(change).toFixed(1)}% ${change > 0 ? 'more' : 'less'} ${to}`;
+  return late ? `${moved} since ${formatDate(first.date)}.` : `${moved} than ${ago}.`;
+}

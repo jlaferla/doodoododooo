@@ -140,8 +140,10 @@ a:hover { color: var(--link-hover); }
 
 .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
 .field { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.field.pick { flex-basis: 110px; }
-.field.wide { flex: 2 1 150px; }
+.field.pick { flex-basis: 118px; }
+.field.amount { flex-basis: 200px; }
+.field.wide { flex-grow: 2; }
+.field.margin { flex-basis: 140px; }
 .field label { font-weight: 600; white-space: nowrap; }
 .input {
   width: 100%; height: 56px; padding: 0 14px;
@@ -149,6 +151,8 @@ a:hover { color: var(--link-hover); }
   background: var(--field); color: var(--field-text); color-scheme: light;
   font: 600 21px var(--sans);
 }
+.number { --side: 32px; display: block; container-type: inline-size; }
+.number .input { font-size: 21px; font-size: max(14px, min(21px, calc((100cqw - var(--side)) / var(--em)))); }
 .input::placeholder { color: #64748b; opacity: 1; }
 [data-theme="light"] .band .input:focus-visible { outline-color: var(--accent); }
 
@@ -174,6 +178,7 @@ a:hover { color: var(--link-hover); }
 .load-error .btn { font-size: 17px; }
 .status { padding: 14px 0 40px; font-size: 20px; }
 .flag { display: block; flex-shrink: 0; width: 24px; height: 18px; border-radius: 2px; object-fit: cover; }
+img.flag { box-shadow: 0 0 0 1px rgba(127, 127, 127, .55); }
 
 /* Tables */
 .table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -188,7 +193,9 @@ a:hover { color: var(--link-hover); }
 .convert .fig { font-size: min(28px, calc(17vw / (var(--len) * .42))); }
 
 /* Partner links */
-.wise img { display: block; width: 100%; height: auto; border-radius: 4px; }
+/* The ratio keeps the banner's place while it loads */
+.wise a { display: block; aspect-ratio: 1456 / 180; }
+.wise img { display: block; width: auto; max-width: 100%; height: auto; max-height: 250px; border-radius: 4px; }
 .partner-note { margin-top: 6px; font-size: 14px; color: var(--text-2); }
 
 /* ── Convert ── */
@@ -239,8 +246,19 @@ a:hover { color: var(--link-hover); }
   .convert-note { min-height: 3em; }
   .cd-story { min-height: 3em; }
 }
-@media (max-width: 350px) {
-  .site-nav { gap: 0; justify-content: space-between; font-size: 13.5px; }
+@media (max-width: 460px) {
+  /* Long amounts need the full width; the two currencies share a row with the swap button */
+  .convert-fields .field.amount, .convert-fields .field.margin { flex-basis: 100%; }
+  .convert-fields .field.pick { flex-basis: 90px; }
+  .number { --side: 24px; }
+  .number .input { padding-inline: 10px; }
+}
+@media (max-width: 380px) {
+  .site-nav { gap: 0; justify-content: space-between; font-size: 14px; }
+}
+@media (max-width: 359px) {
+  .site-nav { font-size: 13.5px; }
+  .cdd-trigger .flag { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

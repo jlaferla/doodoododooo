@@ -20,6 +20,8 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Rates below 0.01 show 6 decimals, on screen and in exports; a rate is never shown as zero unless it is zero
 - Amounts on screen use each currency's own number of decimals
 - The currency picker works fully by keyboard and also finds euro countries by name
+- Long amounts stay fully visible in every amount field, on any screen width
+- Charts say when past rates start late, have ended or are missing
 - Currency news is hidden when it is more than 7 days old
 - Improved database error handling and connection management
 - Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date

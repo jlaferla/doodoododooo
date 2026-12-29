@@ -9,7 +9,7 @@ import {
   EXCLUDED, crossRate, currencyName, formatAmount, formatDate, formatInputAmount, formatRate, matchesCurrency,
   minorUnits, priorityFirst, sortCodes, withMargin,
 } from '../fx';
-import { AmountInput, Band, BigLine, Field, Flag, LoadError } from '../ui';
+import { AmountInput, Band, BigLine, Field, Flag, LoadError, NumberInput } from '../ui';
 import { useRates } from '../useLoad';
 import './Rates.css';
 
@@ -33,6 +33,15 @@ const SORTS = [
 // `len` shrinks long figures so the columns always fit
 const Fig = ({ as: Tag = 'td', children, className = '' }) => (
   <Tag className={`num fig ${className}`} style={{ '--len': children.length }}>{children}</Tag>
+);
+
+const SortArrow = ({ order }) => (
+  <svg className="sort-arrow" aria-hidden="true" width="11" height="16" viewBox="0 0 11 16" fill="none"
+    stroke="currentColor" strokeWidth={order ? 2.4 : 1.6} strokeLinecap="round" strokeLinejoin="round">
+    {order !== 'desc' && <path d="M1.5 5.5l4-4 4 4" />}
+    {order !== 'asc' && <path d="M1.5 10.5l4 4 4-4" />}
+    <path d="M5.5 1.5v13" />
+  </svg>
 );
 
 function RateCard({ row, showMargin, margin, base }) {
@@ -150,7 +159,7 @@ function Rates({ onBase }) {
       <th scope="col" className={className} aria-sort={aria}>
         <button type="button" className="sort"
           onClick={() => setSort({ by: key, order: on && sort.order === 'asc' ? 'desc' : 'asc' })}>
-          {label}<span className={`sort-arrow${on ? ' is-on' : ''}`} aria-hidden="true">{on ? (sort.order === 'asc' ? '▲' : '▼') : '↕'}</span>
+          {label}<SortArrow order={on ? sort.order : null} />
         </button>
       </th>
     );
@@ -163,20 +172,19 @@ function Rates({ onBase }) {
   return (
     <>
       <Band title="Exchange rates" big={<BigLine parts={num ? [`${formatInputAmount(num)} ${base}`, 'in', 'every', 'currency'] : ['Enter an amount']} />}>
-        <div className="fields">
-          <Field id="amount" label="Amount">
+        <div className="fields rates-fields">
+          <Field id="amount" label="Amount" className="amount">
             <AmountInput id="amount" value={amount} onChange={setAmount} dp={Math.max(3, minorUnits(base))} />
           </Field>
           <Field id="base" label="Currency" className="pick">
             <CurrencyDropdown id="base" value={base} codes={rates ? priorityFirst(Object.keys(rates), BASE_PRIORITY) : ALL_CODES}
               onChange={c => { setChosen(c); localStorage.setItem('fxping_base', c); }} />
           </Field>
-          <Field id="margin" label="Margin, %">
-            <input id="margin" className="input" type="text" inputMode="decimal" autoComplete="off"
-              value={margin} onChange={changeMargin} placeholder="0" />
+          <Field id="margin" label="Margin, %" className="rates-margin">
+            <NumberInput id="margin" value={margin} onChange={changeMargin} />
           </Field>
           <Field id="find" label="Find a currency" className="find">
-            <input id="find" className="input" type="search" autoComplete="off" placeholder="Dirham, INR, 784…"
+            <input id="find" className="input" type="search" autoComplete="off" placeholder="Name or code"
               value={find} onChange={e => setFind(e.target.value)} />
           </Field>
         </div>
@@ -203,7 +211,11 @@ function Rates({ onBase }) {
               {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
-          <div className="group" role="group" aria-label="Filter by rate">
+          <div className="group group-view" role="group" aria-label="View">
+            <button type="button" className="btn-small" aria-pressed={view === 'table'} onClick={() => changeView('table')}>Table</button>
+            <button type="button" className="btn-small" aria-pressed={view === 'cards'} onClick={() => changeView('cards')}>Cards</button>
+          </div>
+          <div className="group group-filter" role="group" aria-label="Filter by rate">
             <label className="group-label" htmlFor="filter-side">Rate</label>
             <select id="filter-side" className="select" value={filterSide} onChange={e => setFilterSide(e.target.value)}>
               <option value="gt">above</option>
@@ -212,10 +224,6 @@ function Rates({ onBase }) {
             <input className="select filter-rate" type="text" inputMode="decimal" autoComplete="off" aria-label="Rate limit"
               placeholder="Any" value={filterRate}
               onChange={e => { if (/^[0-9]*\.?[0-9]*$/.test(e.target.value)) setFilterRate(e.target.value); }} />
-          </div>
-          <div className="group group-view" role="group" aria-label="View">
-            <button type="button" className="btn-small" aria-pressed={view === 'table'} onClick={() => changeView('table')}>Table</button>
-            <button type="button" className="btn-small" aria-pressed={view === 'cards'} onClick={() => changeView('cards')}>Cards</button>
           </div>
         </div>
 
@@ -230,7 +238,7 @@ function Rates({ onBase }) {
               {heading('currency', 'Currency', 'wide-only')}
               {heading('rate', 'Rate', 'num col-rate')}
               {heading('rate', 'Mid-market', 'num col-fig')}
-              {heading('rate', 'With margin', 'num col-fig col-margin')}
+              {showMargin && heading('rate', 'With margin', 'num col-fig col-margin')}
             </tr></thead>
             <tbody>
               {rows.map(row => (
@@ -240,13 +248,13 @@ function Rates({ onBase }) {
                       <Flag countryCode={row.meta.countryCode} className="wide-only" />{row.code}
                     </Link>
                   </th>
-                  <td className="wide-only">{row.meta.numericCode}</td>
+                  <td className="col-iso wide-only">{row.meta.numericCode}</td>
                   <td className="wide-only two-line">{currencyName(row.code)}<small>{row.meta.location}</small></td>
                   <td className="num col-rate two-line">
-                    {formatRate(row.rate)}{showMargin && <small>{formatRate(row.marginRate)} with margin</small>}
+                    {formatRate(row.rate)}{showMargin && <small>{formatRate(row.marginRate)}<span> with margin</span></small>}
                   </td>
                   <Fig className="mid">{formatAmount(row.converted, row.code)}</Fig>
-                  <Fig className="col-margin">{formatAmount(row.marginAmount, row.code)}</Fig>
+                  {showMargin && <Fig className="col-margin">{formatAmount(row.marginAmount, row.code)}</Fig>}
                 </tr>
               ))}
             </tbody>

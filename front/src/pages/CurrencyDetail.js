@@ -5,7 +5,7 @@ import CurrencyDropdown from '../CurrencyDropdown';
 import RateChart, { chartShape } from '../RateChart';
 import currencyMapping from '../currencyMapping.json';
 import {
-  CHARTED, clipDecimals, crossRate, currencyName, currencyNameInline, formatAmount, formatDate, formatInputAmount, formatRate,
+  CHARTED, clipDecimals, crossRate, currencyName, currencyNameInline, describeChange, formatAmount, formatDate, formatInputAmount, formatRate,
   minorUnits,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, SwapButton } from '../ui';
@@ -24,13 +24,18 @@ const NEWS_MAX_AGE = 7 * 24 * 3600 * 1000;
 const isoDay = daysAgo => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
 
 async function getHistory(from, to, days) {
-  const json = await getJSON(`https://api.frankfurter.dev/v1/${isoDay(days)}..${isoDay(0)}?base=${from}&symbols=${to}`);
-  const points = Object.entries(json?.rates || {})
+  let json;
+  try {
+    json = await getJSON(`https://api.frankfurter.dev/v1/${isoDay(days)}..${isoDay(0)}?base=${from}&symbols=${to}`);
+  } catch (error) {
+    if (error.status === 404) return []; // the source has nothing for this pair and period
+    throw error;
+  }
+  if (!json?.rates) throw new Error('No history in the reply');
+  return Object.entries(json.rates)
     .map(([date, rates]) => ({ date, rate: rates?.[to] }))
     .filter(p => typeof p.rate === 'number' && p.rate > 0)
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (!points.length) throw new Error('No history in the reply');
-  return points;
 }
 
 function timeAgo(iso) {
@@ -74,9 +79,9 @@ function Glance({ points, period }) {
     <section className="cd-glance">
       <h2>{period.title} at a glance</h2>
       <dl className="cd-stats">
-        <Stat label="Change" value={points ? `${change >= 0.005 ? '+' : ''}${change.toFixed(2).replace(/^-0\.00$/, '0.00')}%` : '—'} note={points ? `since ${day(0)}` : '\u00a0'} />
-        <Stat label="Best day to send" value={formatRate(high)} note={points ? (moves ? day(highAt) : 'the same every day') : '\u00a0'} />
-        <Stat label="Worst day to send" value={formatRate(low)} note={points ? (moves ? day(lowAt) : 'the same every day') : '\u00a0'} />
+        {points?.length !== 1 && <Stat label="Change" value={points ? `${change >= 0.005 ? '+' : ''}${change.toFixed(2).replace(/^-0\.00$/, '0.00')}%` : '—'} note={points ? `since ${day(0)}` : '\u00a0'} />}
+        <Stat label="Best day to send" value={formatRate(high)} note={points ? (moves || points.length === 1 ? day(highAt) : 'the same every day') : '\u00a0'} />
+        <Stat label="Worst day to send" value={formatRate(low)} note={points ? (moves || points.length === 1 ? day(lowAt) : 'the same every day') : '\u00a0'} />
         <Stat label="Average" value={formatRate(average)} note={points ? `over ${points.length} ${points.length === 1 ? 'rate' : 'rates'}` : '\u00a0'} />
       </dl>
     </section>
@@ -105,11 +110,12 @@ function Facts({ code, meta }) {
 
 function History({ history, period, onPeriod, from, to, amount, picked, onPick }) {
   const [hover, setHover] = useState(null);
-  const points = history.data;
+  const points = history.data?.length ? history.data : null;
+  const none   = history.status === 'ready' && !points;
   const num    = parseFloat(amount) || 0;
 
-  const blank = history.status === 'error' ? '' : '\u00a0';
-  let readout = { day: history.status === 'error' ? 'Rate history' : 'Loading rates…', value: blank, note: blank };
+  const blank = history.status === 'loading' ? '\u00a0' : '';
+  let readout = { day: history.status === 'loading' ? 'Loading rates…' : 'Rate history', value: blank, note: blank };
   let index = 0;
   if (points) {
     const last  = points.length - 1;
@@ -121,7 +127,8 @@ function History({ history, period, onPeriod, from, to, amount, picked, onPick }
     readout = {
       day: index === last ? `${latest === 'today' ? 'Today' : 'Latest'}, ${day}` : day,
       value: `${formatInputAmount(num)} ${from} = ${formatAmount(value, to)} ${to}`,
-      note: index === last ? 'Move along the chart to compare another day'
+      hint: index === last && last > 0,
+      note: index === last ? (last > 0 ? 'Move along the chart to compare another day' : 'This is the only rate in this period')
         : Math.abs(gap) < 0.5 / 10 ** minorUnits(to) ? `The same as ${latest}`
         : `${formatAmount(Math.abs(gap), to)} ${to} ${gap > 0 ? 'more' : 'less'} than ${latest}`,
     };
@@ -133,7 +140,7 @@ function History({ history, period, onPeriod, from, to, amount, picked, onPick }
         <div className="cd-readout">
           <p className="muted">{readout.day}</p>
           <p className="cd-readout-value" style={{ '--len': readout.value.length }}>{readout.value}</p>
-          <p>{readout.note}</p>
+          <p className={readout.hint ? 'cd-hint' : undefined}>{readout.note}</p>
         </div>
         <div className="cd-periods" role="group" aria-label="Chart period">
           {PERIODS.map(p => (
@@ -148,6 +155,12 @@ function History({ history, period, onPeriod, from, to, amount, picked, onPick }
             summary={`Line chart of ${from} to ${to}, ${period.title.toLowerCase()}. From ${formatRate(points[0].rate)} on ${formatDate(points[0].date)} to ${formatRate(points[points.length - 1].rate)} on ${formatDate(points[points.length - 1].date)}.`} />
         )}
         {history.status === 'loading' && <div className="chart-plot is-empty" role="status">Loading chart…</div>}
+        {none && (
+          <p className="status">
+            There are no past rates for {from} to {to} in the {period.title.toLowerCase()}. Our source for past rates may no longer
+            cover one of these currencies.
+          </p>
+        )}
         {history.status === 'error' && (
           <LoadError onRetry={history.retry}>We couldn’t load past rates for {from} to {to}. Please try again in a moment.</LoadError>
         )}
@@ -164,7 +177,7 @@ function Pair({ to, from, meta, supported }) {
 
   const live    = useRates();
   const history = useLoad(supported ? `${from}-${to}-${period.label}` : null, () => getHistory(from, to, period.days));
-  const points  = history.data;
+  const points  = history.data?.length ? history.data : null;
 
   // A chosen day belongs to one pair and period
   useEffect(() => { setPicked(null); }, [from, to, period]);
@@ -173,15 +186,13 @@ function Pair({ to, from, meta, supported }) {
   // Today's rate from the main source; the last charted rate if that can't be reached
   const now     = crossRate(live.data?.conversion_rates, from, to) ?? (live.status !== 'loading' && points ? points[points.length - 1].rate : null);
   const waiting = live.status === 'loading' || (history.status === 'loading' && supported);
-  const change  = points ? (points[points.length - 1].rate / points[0].rate - 1) * 100 : null;
 
-  const nothing = live.status === 'error' && (!supported || history.status === 'error');
+  const nothing = live.status === 'error' && (!supported || (!points && history.status !== 'loading'));
 
   const story = () => {
     if (!supported) return `We have today’s rate for ${currencyNameInline(from)} to ${currencyNameInline(to)}, but no chart.`;
-    if (change === null) return history.status === 'error' ? '' : '\u00a0';
-    if (Math.abs(change) < 0.05) return `About the same as ${period.ago}.`;
-    return `${from} buys ${Math.abs(change).toFixed(1)}% ${change > 0 ? 'more' : 'less'} ${to} than ${period.ago}.`;
+    if (!points) return history.status === 'loading' ? '\u00a0' : '';
+    return describeChange({ points, from, to, start: isoDay(period.days), end: isoDay(0), ago: period.ago });
   };
 
   const chartedTo   = CHARTED.filter(c => c !== from).sort();
@@ -193,17 +204,17 @@ function Pair({ to, from, meta, supported }) {
       <Band title={`${currencyName(from)} to ${currencyNameInline(to)}`}
         big={<BigLine parts={now !== null ? [`1 ${from}`, 'buys', `${formatRate(now)} ${to}`] : waiting ? ['Loading rates…'] : [from, `to ${to}`]} loading={now === null && waiting} />}>
         {story() && <p className="band-lead cd-story">{story()}</p>}
-        <div className="fields">
-          <Field id="from" label="From" className="cd-pick">
+        <div className="fields convert-fields">
+          <Field id="from" label="From" className="pick">
             <CurrencyDropdown id="from" value={from} codes={chartedFrom}
               onChange={c => navigate(`/currency/${to}`, { replace: true, state: { base: c } })} />
           </Field>
           <SwapButton onClick={() => navigate(`/currency/${from}`, { state: { base: to, swapped: true } })} />
-          <Field id="to" label="To" className="cd-pick">
+          <Field id="to" label="To" className="pick">
             <CurrencyDropdown id="to" value={to} codes={chartedTo}
               onChange={c => navigate(`/currency/${c}`, { state: { base: from } })} />
           </Field>
-          <Field id="amount" label="Amount to compare" className="cd-amount">
+          <Field id="amount" label="Amount to compare" className="amount cd-amount">
             <AmountInput id="amount" value={amount} onChange={setAmount} dp={minorUnits(from)} />
           </Field>
         </div>
@@ -216,7 +227,7 @@ function Pair({ to, from, meta, supported }) {
         {supported ? !nothing && (
           <>
             <History history={history} period={period} onPeriod={setPeriod} from={from} to={to} amount={amount} picked={picked} onPick={setPicked} />
-            {history.status !== 'error' && <Glance points={points} period={period} />}
+            {(points || history.status === 'loading') && <Glance points={points} period={period} />}
           </>
         ) : (
           <section className="card cd-unsupported">

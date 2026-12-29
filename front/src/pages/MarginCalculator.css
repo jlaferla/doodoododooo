@@ -1,6 +1,25 @@
 /* Fee Checker */
-.band .field.day { flex: 1 1 190px; }
-@media (min-width: 641px) { .fee-fields .field.pick { flex-basis: 155px; } }
+.fee-fields .field.pick { flex-basis: 155px; }
+.fee-fields .field.day { flex-basis: 190px; }
+.row-break { display: none; }
+@media (max-width: 1130px) { /* one row for what was sent, one for what arrived */
+  .row-break { display: block; flex-basis: 100%; }
+  .row-break + .field, .row-break + .field + .field { margin-top: -14px; } /* it adds a gap of its own */
+}
+@media (min-width: 641px) and (max-width: 1130px) {
+  .fee-fields .field.day { margin-top: -14px; }
+}
+@media (max-width: 640px) {
+  .fee-fields .field.pick { flex-basis: 118px; }
+  .fee-fields .field.pick-long { flex-basis: 152px; }
+}
+@media (max-width: 460px) {
+  .row-break { display: none; }
+  .row-break + .field, .row-break + .field + .field { margin-top: 0; }
+  .fee-fields .field.amount { flex-basis: 100%; }
+  .fee-fields .field.day { flex-basis: 154px; }
+  .fee-fields .day .input { padding-inline: 8px; font-size: 17px; }
+}
 .band-note.fee-past { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: -10px; }
 .fee-live {
   min-height: 44px; border: 0; background: none; color: var(--band-text); cursor: pointer;
@@ -16,7 +35,7 @@
 .is-good { color: var(--good); }
 .is-bad { color: var(--bad); }
 .fee-verdict { font-size: 21px; font-weight: 600; }
-.fee-verdict .muted { font-weight: 400; font-size: 17px; }
+.fee-verdict .muted { display: inline-block; font-weight: 400; font-size: 17px; }
 
 .scale { position: relative; display: flex; gap: 3px; height: 14px; margin-top: 18px; }
 .scale span:nth-child(1) { flex: 1; background: var(--scale-1); }

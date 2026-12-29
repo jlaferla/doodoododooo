@@ -7,7 +7,7 @@ import {
   POPULAR, clipDecimals, crossRate, currencyName, formatAmount, formatInputAmount, formatRate, minorUnits,
   priorityFirst, withMargin,
 } from '../fx';
-import { AmountInput, Band, BigLine, Field, LoadError, SwapButton, WiseBanner } from '../ui';
+import { AmountInput, Band, BigLine, Field, LoadError, NumberInput, SwapButton, WiseBanner } from '../ui';
 import { useRates } from '../useLoad';
 
 const PRIORITY  = ['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'AED', 'ZAR'];
@@ -81,8 +81,8 @@ export default function Converter({ onBase }) {
   return (
     <>
       <Band title="Currency converter" big={<BigLine parts={big()} loading={status === 'loading'} live />}>
-        <div className="fields">
-          <Field id="amount" label="Amount" className="wide">
+        <div className="fields convert-fields">
+          <Field id="amount" label="Amount" className="amount wide">
             <AmountInput id="amount" value={amount} onChange={setAmount} dp={minorUnits(from)} />
           </Field>
           <Field id="from" label="From" className="pick">
@@ -93,9 +93,8 @@ export default function Converter({ onBase }) {
           <Field id="to" label="To" className="pick">
             <CurrencyDropdown id="to" value={to} codes={codes} onChange={setTo} />
           </Field>
-          <Field id="margin" label="Add a margin, %">
-            <input id="margin" className="input" type="text" inputMode="decimal" autoComplete="off"
-              value={margin} onChange={changeMargin} placeholder="0" />
+          <Field id="margin" label="Add a margin, %" className="margin">
+            <NumberInput id="margin" value={margin} onChange={changeMargin} />
           </Field>
         </div>
         {status !== 'error' && <p className="band-note convert-note">

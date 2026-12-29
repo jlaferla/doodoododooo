@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import CurrencyDropdown from '../CurrencyDropdown';
 import currencyMapping from '../currencyMapping.json';
 import {
-  EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, feeBand, formatAmount, formatDate, formatRate,
+  EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, describeFee, formatAmount, formatDate, formatRate,
   minorUnits, priorityFirst,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, PartnerNote, SwapButton, WiseBanner } from '../ui';
@@ -20,24 +20,19 @@ const getToday = () => new Date().toISOString().slice(0, 10);
 const Row = ({ label, children }) => <div className="fee-row"><dt>{label}</dt><dd>{children}</dd></div>;
 
 function Result({ result, received, from, to }) {
-  const { marginPct, costReceived, costSent } = result;
-  // Anything under half of the smallest unit shows as no difference
-  const isCost   = costReceived > 0.5 / 10 ** minorUnits(to);
-  const isBetter = costReceived < -0.5 / 10 ** minorUnits(to);
-  const pct      = Math.abs(marginPct).toFixed(2);
-  const verdict  = isBetter ? `${pct}% in your favour` : `${pct}%. ${feeBand(Math.max(0, marginPct))}`;
+  const { marginPct, costSent } = result;
+  const { heading, verdict, amount, isCost } = describeFee(result, to);
+  const amountT  = `${formatAmount(amount, to)} ${to}`;
   const position = Math.min(Math.max(marginPct, 0), 10) * 10; // 0–10% fills the scale
 
   return (
     <div className="fee">
       <section className="fee-main" aria-live="polite">
-        <h2>{isBetter ? 'Better than mid-market by' : 'Hidden fee'}</h2>
-        <p className={`fee-big ${marginPct < 1 ? 'is-good' : 'is-bad'}`} style={{ '--len': `${formatAmount(Math.abs(costReceived), to)} ${to}`.length }}>
-          {formatAmount(isCost || isBetter ? Math.abs(costReceived) : 0, to)} {to}
-        </p>
+        <h2>{heading}</h2>
+        <p className={`fee-big ${marginPct < 1 ? 'is-good' : 'is-bad'}`} style={{ '--len': amountT.length }}>{amountT}</p>
         <p className="fee-verdict">
           {verdict}
-          {isCost && <span className="muted"> (≈ {formatAmount(costSent, from)} {from})</span>}
+          {isCost && <>{' '}<span className="muted">(≈ {formatAmount(costSent, from)} {from})</span></>}
         </p>
         <div className="scale" role="img" aria-label={`Fee scale from 0 to 10%: ${verdict}`}>
           <span /><span /><span /><span />
@@ -152,17 +147,18 @@ export default function MarginCalculator() {
     <>
       <Band title="Fee checker" big={<BigLine parts={['What', 'did', 'that', 'transfer', 'really', 'cost?']} />}>
         <div className="fields fee-fields">
-          <Field id="sent" label="You sent">
+          <Field id="sent" label="You sent" className="amount">
             <AmountInput id="sent" value={sendAmount} onChange={setSendAmount} dp={minorUnits(sendCurrency)} />
           </Field>
           <Field id="sent-currency" label="Currency sent" className="pick">
             <CurrencyDropdown id="sent-currency" value={sendCurrency} onChange={changeSend} codes={codes} />
           </Field>
           <SwapButton onClick={swap} />
-          <Field id="received" label="They received">
+          <span className="row-break" />
+          <Field id="received" label="They received" className="amount">
             <AmountInput id="received" value={recvAmount} onChange={setRecvAmount} dp={minorUnits(recvCurrency)} />
           </Field>
-          <Field id="received-currency" label="Currency received" className="pick">
+          <Field id="received-currency" label="Currency received" className="pick pick-long">
             <CurrencyDropdown id="received-currency" value={recvCurrency} onChange={changeRecv} codes={codes} />
           </Field>
           <Field id="rate-date" label="Rate from" className="day">
@@ -173,7 +169,7 @@ export default function MarginCalculator() {
         {date !== today && (
           <p className="band-note fee-past">
             Using the mid-market rate from {dayText}.
-            <button type="button" className="fee-live" onClick={() => setDate(today)}>Use live rates</button>
+            <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
           </p>
         )}
       </Band>

@@ -1,5 +1,5 @@
 import {
-  checkFee, cleanPastedAmount, crossRate, feeBand, formatAmount, formatDate, formatRate, matchesCurrency, plainRate,
+  checkFee, cleanPastedAmount, crossRate, describeChange, describeFee, feeBand, formatAmount, formatDate, formatRate, inputWidth, matchesCurrency, plainRate,
   sortCodes, withCommas, withMargin,
 } from './fx';
 
@@ -133,4 +133,41 @@ test('pasted and typed amounts', () => {
   expect(cleanPastedAmount('1234567890123', 2)).toBeNull(); // over 12 digits
   expect(cleanPastedAmount('abc', 2)).toBeNull();
   expect(withCommas('1234567.5')).toBe('1,234,567.5');
+});
+
+test('describeFee words the result', () => {
+  const about = (sent, received, code = 'EUR') => describeFee(checkFee({ midRate: 0.8, sent, received }), code);
+  // 1,000 × 0.8 = 800
+  expect(about(1000, 776)).toMatchObject({ heading: 'Hidden fee', verdict: '3.00%. Above average', isCost: true });
+  expect(about(1000, 800)).toEqual({ heading: 'Hidden fee', verdict: '0.00%. Excellent', amount: 0, isCost: false });
+  expect(about(1000, 808)).toMatchObject({ heading: 'Better than mid-market by', verdict: '1.00% in your favour' });
+  // 0.03 × 0.8 = 0.024; 0.028 arrived: 0.004 ahead shows as 0.00
+  expect(about(0.03, 0.028)).toEqual({ heading: 'No hidden fee', verdict: '16.67% in your favour', amount: 0, isCost: false });
+  // 100,000 × 0.8 = 80,000; a tenth of a cent more is 0.00%
+  expect(about(100000, 80000.001)).toMatchObject({ heading: 'No hidden fee', verdict: 'Slightly in your favour' });
+  // The same half-unit rule in yen, which has no decimals
+  expect(about(1000, 800.4, 'JPY').heading).toBe('No hidden fee');
+  expect(about(1000, 801, 'JPY').heading).toBe('Better than mid-market by');
+});
+
+describe('describeChange', () => {
+  const say = points => describeChange({
+    points: points.map(([date, rate]) => ({ date, rate })),
+    from: 'USD', to: 'GBP', start: '2026-09-01', end: '2026-12-01', ago: '3 months ago',
+  });
+  test.each([
+    ['full period', [['2026-09-01', 0.8], ['2026-12-01', 0.84]], 'USD buys 5.0% more GBP than 3 months ago.'],
+    ['starts after a long weekend', [['2026-09-05', 0.8], ['2026-11-30', 0.76]], 'USD buys 5.0% less GBP than 3 months ago.'],
+    ['starts late', [['2026-10-20', 0.8], ['2026-12-01', 0.84]], 'USD buys 5.0% more GBP since 20 Oct 2026.'],
+    ['flat', [['2026-09-01', 0.8], ['2026-12-01', 0.8]], 'About the same as 3 months ago.'],
+    ['flat and late', [['2026-10-20', 0.8], ['2026-12-01', 0.8]], 'About the same since 20 Oct 2026.'],
+    ['one point', [['2026-12-01', 0.8]], ''],
+    ['ended', [['2026-09-01', 0.8], ['2026-10-30', 0.9]], 'Past rates for USD to GBP end on 30 Oct 2026.'],
+  ])('%s', (name, points, text) => expect(say(points)).toBe(text));
+});
+
+test('inputWidth grows with the digits, less so for separators', () => {
+  // 12 × 0.68 + 3 × 0.32
+  expect(inputWidth('999,999,999,999')).toBeCloseTo(9.12, 2);
+  expect(inputWidth('')).toBe(0);
 });

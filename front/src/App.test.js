@@ -3,14 +3,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
+import { formatDate } from './fx';
 
 // Units of each currency per 1 USD
 const RATES = { USD: 1, EUR: 0.8, GBP: 0.75, JPY: 160, KWD: 0.3, VND: 25400, AED: 3.6725, CLF: 0.02, INR: 90 };
 const LIVE  = { base_code: 'USD', time_last_update_utc: 'Tue, 29 Dec 2026 00:00:01 +0000', conversion_rates: RATES };
 // Four days of USD → GBP: average (0.70 + 0.80 + 0.72 + 0.77) / 4 = 0.7475; change 0.77 / 0.70 = +10%
-const HISTORY = { rates: {
-  '2026-12-21': { GBP: 0.70 }, '2026-12-22': { GBP: 0.80 }, '2026-12-23': { GBP: 0.72 }, '2026-12-24': { GBP: 0.77 },
-} };
+const day = ago => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+const HISTORY = { rates: { [day(90)]: { GBP: 0.70 }, [day(60)]: { GBP: 0.80 }, [day(30)]: { GBP: 0.72 }, [day(1)]: { GBP: 0.77 } } };
 
 const reply = (body, status = 200) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
 const badJSON = status => Promise.resolve({ ok: status < 400, status, json: () => Promise.reject(new SyntaxError('Unexpected token <')) });
@@ -176,6 +176,18 @@ describe('fee checker', () => {
     expect(document.querySelector('.fee-verdict')).toHaveTextContent('2.00% in your favour');
   });
 
+  test('ahead of mid-market by less than half a cent is still in your favour', async () => {
+    open('/fee-checker');
+    await screen.findByText('Enter both amounts to see the fee.');
+    userEvent.click(screen.getByRole('button', { name: 'Swap currencies' }));
+    type('You sent', '0.03');
+    type('They received', '0.04');
+    // 0.03 / 0.8 = 0.0375 USD at mid-market; 0.04 arrived: 0.0025 more, 6.67%
+    expect(screen.getByText('No hidden fee')).toBeInTheDocument();
+    expect(document.querySelector('.fee-big')).toHaveTextContent('0.00 USD');
+    expect(document.querySelector('.fee-verdict')).toHaveTextContent('6.67% in your favour');
+  });
+
   test('a past date without rates', async () => {
     answers.historical = url => (url.includes('2026-05-05') ? reply({ error: 'No data available' }, 404) : reply(LIVE));
     open('/fee-checker');
@@ -183,6 +195,7 @@ describe('fee checker', () => {
     type('Rate from', '2026-05-05');
     expect(await screen.findByText(/We don’t have rates for 5 May 2026/)).toBeInTheDocument();
     userEvent.click(screen.getByRole('button', { name: 'Use live rates' }));
+    expect(screen.getByLabelText('Rate from')).toHaveFocus();
     expect(await screen.findByText('Enter both amounts to see the fee.')).toBeInTheDocument();
   });
 });
@@ -201,7 +214,7 @@ describe('charts', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Slide to any day' }), { target: { value: '1' } });
     // 1,000 × (0.80 − 0.77)
     expect(screen.getByText('1,000 USD = 800.00 GBP')).toBeInTheDocument();
-    expect(screen.getByText('30.00 GBP more than on 24 Dec 2026')).toBeInTheDocument();
+    expect(screen.getByText(`30.00 GBP more than on ${formatDate(day(1))}`)).toBeInTheDocument();
     expect(screen.getByText('Bank of England')).toBeInTheDocument();
   });
 
@@ -213,7 +226,7 @@ describe('charts', () => {
     answers.chart = () => new Promise(resolve => { sendYear = () => resolve({ ok: true, status: 200, json: () => Promise.resolve(HISTORY) }); });
     userEvent.click(screen.getByRole('button', { name: 'Last year' }));
     expect(screen.queryByText('over 4 rates')).not.toBeInTheDocument();
-    answers.chart = () => reply({ rates: { '2026-12-23': { GBP: 0.5 }, '2026-12-24': { GBP: 0.5 } } });
+    answers.chart = () => reply({ rates: { [day(2)]: { GBP: 0.5 }, [day(1)]: { GBP: 0.5 } } });
     userEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
     expect(await screen.findByText('over 2 rates')).toBeInTheDocument();
     sendYear();
@@ -221,6 +234,31 @@ describe('charts', () => {
     expect(screen.getByText('over 2 rates')).toBeInTheDocument();
     // Both days are the same, so there is no best or worst
     expect(screen.getAllByText('the same every day')).toHaveLength(2);
+  });
+
+  test('history that starts late, has one rate, has ended or is missing', async () => {
+    const show = async rates => {
+      answers.chart = rates ? () => reply({ rates }) : () => reply({ message: 'not found' }, 404);
+      const page = open('/currency/GBP');
+      await waitFor(() => expect(screen.queryByText('Loading chart…')).not.toBeInTheDocument());
+      return page;
+    };
+    let page = await show({ [day(40)]: { GBP: 0.8 }, [day(1)]: { GBP: 0.76 } });
+    expect(screen.getByText(`USD buys 5.0% less GBP since ${formatDate(day(40))}.`)).toBeInTheDocument();
+    page.unmount();
+
+    page = await show({ [day(1)]: { GBP: 0.8 } });
+    expect(document.querySelector('.cd-story')).not.toBeInTheDocument();
+    expect(screen.queryByText('Change')).not.toBeInTheDocument();
+    page.unmount();
+
+    page = await show({ [day(89)]: { GBP: 0.8 }, [day(50)]: { GBP: 0.8 } });
+    expect(screen.getByText(`Past rates for USD to GBP end on ${formatDate(day(50))}.`)).toBeInTheDocument();
+    page.unmount();
+
+    await show(null);
+    expect(screen.getByText(/There are no past rates for USD to GBP in the last 3 months/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
   test('a currency without charts still shows its rate', async () => {
@@ -263,6 +301,7 @@ describe('when rates cannot be loaded', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     Object.assign(answers, working);
     screen.getAllByRole('button', { name: 'Try again' }).forEach(button => userEvent.click(button));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 });

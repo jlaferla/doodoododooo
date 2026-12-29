@@ -76,7 +76,7 @@ export default function RateChart({ points, index, onHover, onPick, summary, day
         <span className="chart-cursor" style={cursor} />
         <span className="chart-cursor-dot" style={{ ...cursor, top: `${(shape.y(points[index].rate) / HEIGHT) * 100}%` }} />
       </div>
-      <div className="chart-dates">{dates.map(i => <span key={i}>{shortDate(points[i].date)}</span>)}</div>
+      <div className="chart-dates">{dates.map((i, n) => <span key={i} className={dates.length === 3 && n === 1 ? 'chart-date-mid' : undefined}>{shortDate(points[i].date)}</span>)}</div>
       <label htmlFor="day" className="chart-slide-label">Slide to any day</label>
       <input id="day" type="range" className="chart-slide" min="0" max={shape.last} value={index} disabled={!shape.last}
         onChange={e => onPick(Number(e.target.value))} aria-valuetext={dayText} />

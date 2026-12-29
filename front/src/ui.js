@@ -1,7 +1,7 @@
 // src/ui.js — small pieces shared by the pages
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { cleanPastedAmount, isAmount, withCommas } from './fx';
+import { cleanPastedAmount, inputWidth, isAmount, withCommas } from './fx';
 
 // The coloured block under the header: plain-words title, big line, then the page's controls
 export function Band({ title, big, children }) {
@@ -9,7 +9,7 @@ export function Band({ title, big, children }) {
     <section className="band">
       {(title || big) && (
         <div className="band-head">
-          {title && <h1 className="band-title">{title}</h1>}
+          {title && <h1 className="band-title" tabIndex={-1}>{title}</h1>}
           {big}
         </div>
       )}
@@ -35,8 +35,15 @@ export const Field = ({ id, label, className = '', children }) => (
   </div>
 );
 
-// Number field with thousands separators, digit limit and paste clean-up. `value` has no commas.
-export function AmountInput({ id, value, onChange, dp = 2, placeholder = '0' }) {
+// Text field whose type shrinks when a long number would not fit
+export const NumberInput = ({ ref, value, ...props }) => (
+  <span className="number" style={{ '--em': inputWidth(value) || 1 }}>
+    <input ref={ref} className="input" type="text" inputMode="decimal" autoComplete="off" placeholder="0" value={value} {...props} />
+  </span>
+);
+
+// Amount field with thousands separators, digit limit and paste clean-up. `value` has no commas.
+export function AmountInput({ id, value, onChange, dp = 2 }) {
   const ref = useRef(null);
   const caret = useRef(null);   // digits before the cursor, until the next draw
   const [, redraw] = useState(0);
@@ -66,10 +73,7 @@ export function AmountInput({ id, value, onChange, dp = 2, placeholder = '0' }) 
     if (raw !== null) onChange(raw);
   };
 
-  return (
-    <input ref={ref} id={id} className="input" type="text" inputMode="decimal" autoComplete="off"
-      value={withCommas(value)} onChange={handleChange} onPaste={handlePaste} placeholder={placeholder} />
-  );
+  return <NumberInput ref={ref} id={id} value={withCommas(value)} onChange={handleChange} onPaste={handlePaste} />;
 }
 
 export const SwapButton = ({ onClick, label = 'Swap currencies' }) => (
@@ -80,10 +84,11 @@ export const SwapButton = ({ onClick, label = 'Swap currencies' }) => (
   </button>
 );
 
+// The button disappears once pressed, so keyboard focus goes back to the top of the page
 export const LoadError = ({ onRetry, children }) => (
   <div className="load-error" role="alert">
     <p>{children || 'We couldn’t load the exchange rates. Check your connection, or try again in a moment.'}</p>
-    <button type="button" className="btn" onClick={onRetry}>Try again</button>
+    <button type="button" className="btn" onClick={() => { onRetry(); document.querySelector('h1')?.focus(); }}>Try again</button>
   </div>
 );
 
