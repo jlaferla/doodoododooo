@@ -33,19 +33,6 @@ export default function Converter({ onBase }) {
   const rates = data?.conversion_rates;
   const codes = rates ? priorityFirst(Object.keys(rates), PRIORITY) : ALL_CODES;
 
-  // SEO
-  useEffect(() => {
-    const prev = document.title;
-    document.title = 'FX Ping — Free Currency Converter | Live Exchange Rates';
-    const desc = document.querySelector('meta[name="description"]');
-    const prevDesc = desc?.getAttribute('content');
-    if (desc) desc.setAttribute('content', 'Convert any currency instantly with live mid-market rates. Free currency converter covering 150+ currencies — no hidden fees, no markup.');
-    return () => {
-      document.title = prev;
-      if (desc && prevDesc) desc.setAttribute('content', prevDesc);
-    };
-  }, []);
-
   // Sync state → URL (replaceState so back button isn't polluted)
   useEffect(() => {
     const params = { from, to, amount: amount || '1000' };

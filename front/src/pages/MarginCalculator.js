@@ -1,5 +1,5 @@
 // src/pages/MarginCalculator.js — Fee Checker
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import CurrencyDropdown from '../CurrencyDropdown';
 import { track, useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
@@ -73,60 +73,6 @@ export default function MarginCalculator() {
   const today = getToday();
   const { status, data, error, retry } = useLoad(date, () => getRates(date ? `/rates/historical?date=${date}` : '/rates'));
   const rates = data?.conversion_rates;
-
-  // SEO: update title, description, keywords and add JSON-LD for this page
-  useEffect(() => {
-    const prevTitle = document.title;
-    document.title = 'FX Fee Checker — Hidden Exchange Rate Fee Calculator | FX Ping';
-
-    const descEl = document.querySelector('meta[name="description"]');
-    const prevDesc = descEl?.getAttribute('content') || '';
-    descEl?.setAttribute('content',
-      'Free FX Fee Checker — reveal the hidden fee, markup and true exchange rate your bank or transfer provider is charging. ' +
-      'Enter what you send and receive to instantly calculate your real FX cost. ' +
-      'Also known as: hidden exchange fee calculator, FX markup detector, true rate calculator, ' +
-      'exchange rate transparency tool and currency transfer fee calculator. Powered by live mid-market rates.'
-    );
-
-    const kwEl = document.querySelector('meta[name="keywords"]');
-    const prevKw = kwEl?.getAttribute('content') || '';
-    kwEl?.setAttribute('content',
-      'FX Fee Checker, Hidden FX Fee Calculator, Hidden Exchange Fee Calculator, Exchange Rate Fee Checker, ' +
-      'Currency Transfer Fee Calculator, FX Transparency Calculator, Exchange Rate Transparency Tool, ' +
-      'FX Markup Detector, Exchange Rate Markup Checker, True Rate Calculator, Real Exchange Rate Checker, ' +
-      "What's My Real FX Rate, Currency Cost Calculator, FXPing Fee Checker, FXPing True Rate Tool, " +
-      'FXPing Hidden Fee Calculator'
-    );
-
-    const ld = document.createElement('script');
-    ld.type = 'application/ld+json';
-    ld.id = 'fee-checker-ld';
-    ld.text = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      'name': 'FX Fee Checker',
-      'alternateName': [
-        'Hidden FX Fee Calculator', 'Hidden Exchange Fee Calculator',
-        'Exchange Rate Fee Checker', 'Currency Transfer Fee Calculator',
-        'FX Markup Detector', 'True Rate Calculator',
-        'Real Exchange Rate Checker', 'Exchange Rate Transparency Tool',
-        'FXPing Fee Checker', 'FXPing Hidden Fee Calculator'
-      ],
-      'url': 'https://fxping.co/fee-checker',
-      'description': 'Calculate the hidden fee and true markup in your exchange rate. Find out your real FX rate and how much you are being charged for your currency transfer.',
-      'applicationCategory': 'FinanceApplication',
-      'operatingSystem': 'All',
-      'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'USD' }
-    });
-    document.head.appendChild(ld);
-
-    return () => {
-      document.title = prevTitle;
-      descEl?.setAttribute('content', prevDesc);
-      kwEl?.setAttribute('content', prevKw);
-      document.getElementById('fee-checker-ld')?.remove();
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const codes = useMemo(() => (rates ? ALL_CODES.filter(c => rates[c]) : ALL_CODES), [rates]);
 
