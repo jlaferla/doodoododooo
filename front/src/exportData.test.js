@@ -80,3 +80,14 @@ test('JSON keeps the existing keys and adds numeric_code and minor_unit', () => 
     rate: '160.0000', converted_amount: '16000', margined_rate: '160.0000', margined_amount: '16000',
   }]);
 });
+
+test('small rates get 6 decimals, and are never written as zero', () => {
+  // 1 / 25,400 = 0.00003937; 1 / 1,400,000 = 0.000000714; margin 10%
+  const rows = buildExportRows({ codes: ['USD', 'EUR'], rates: { USD: 1, EUR: 25400 }, base: 'EUR', amount: '1000000', margin: '10' });
+  expect(rows.map(r => r.slice(5))).toEqual([
+    ['0.000039', '39.37', '0.000043', '43.31'],
+    ['1.0000', '1000000.00', '1.1000', '1100000.00'],
+  ]);
+  const tiny = buildExportRows({ codes: ['USD'], rates: { USD: 1, IRR: 1400000 }, base: 'IRR', amount: '1', margin: '0' });
+  expect(tiny[0][5]).toBe('0.000000714');
+});
