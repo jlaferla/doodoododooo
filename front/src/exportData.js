@@ -44,11 +44,3 @@ export const toCSV = rows =>
 
 export const toJSONRates = rows =>
   rows.map(r => Object.fromEntries(COLUMNS.map((c, i) => [c.key, r[i]])));
-
-// The PDF's built-in font only has Latin-1 letters; one other letter garbles the whole
-// cell, so those letters are replaced by their plain form ("złoty" → "zloty").
-const PLAIN = { 'ł': 'l', 'đ': 'd', 'ʻ': "'" };
-const pdfField = value => String(value ?? '').replace(/[^\u0000-\u00FF]/g, // eslint-disable-line no-control-regex
-  ch => PLAIN[ch] || ch.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-
-export const toPDFRows = rows => rows.map(r => r.map(pdfField));

@@ -52,7 +52,7 @@ const TOOLS = [
   {
     icon: <IconTable />,
     title: 'Live Rates Table',
-    description: 'Live exchange rates for 150+ currencies. Apply a custom margin % across every rate simultaneously and export to CSV, PDF or JSON.',
+    description: 'Live exchange rates for 150+ currencies. Apply a custom margin % across every rate simultaneously and export to CSV or JSON.',
     link: '/rates',
     label: 'See all rates',
     accent: '#2563eb',

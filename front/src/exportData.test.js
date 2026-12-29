@@ -1,8 +1,8 @@
 import currencyMapping from './currencyMapping.json';
-import { EXPORT_HEADERS, buildExportRows, toCSV, toJSONRates, toPDFRows } from './exportData';
+import { EXPORT_HEADERS, buildExportRows, toCSV, toJSONRates } from './exportData';
 
 // Units of each currency per 1 USD
-const rates = { USD: 1, EUR: 0.8, JPY: 160, KWD: 0.3, CLF: 0.02, ALL: 90, AUD: 1.5, ANG: 1.79, CNH: 7.2, PLN: 4 };
+const rates = { USD: 1, EUR: 0.8, JPY: 160, KWD: 0.3, CLF: 0.02, ALL: 90, AUD: 1.5, ANG: 1.79, CNH: 7.2 };
 const build = (codes, opts = {}) => buildExportRows({ codes, rates, base: 'USD', amount: '100', margin: '0', ...opts });
 
 test('headers are in the agreed order', () => {
@@ -45,7 +45,6 @@ test('numeric codes keep their leading zeros in every format', () => {
   expect(toCSV(rows)).toContain('ALL,008,2,');
   expect(toCSV(rows)).toContain('AUD,036,2,');
   expect(toJSONRates(rows).map(r => r.numeric_code)).toEqual(['008', '036']);
-  expect(toPDFRows(rows).map(r => r[1])).toEqual(['008', '036']);
 });
 
 test('every numeric code is three digits, or null where ISO has none', () => {
@@ -55,10 +54,9 @@ test('every numeric code is three digits, or null where ISO has none', () => {
   rows.filter(r => r[1] !== null).forEach(r => expect(r[1]).toMatch(/^\d{3}$/));
 });
 
-test('a missing numeric code is blank in CSV and PDF, null in JSON', () => {
+test('a missing numeric code is blank in CSV, null in JSON', () => {
   const rows = build(['CNH']);
   expect(toCSV(rows)).toContain('CNH,,2,Chinese renminbi (offshore),');
-  expect(toPDFRows(rows)[0][1]).toBe('');
   expect(toJSONRates(rows)[0].numeric_code).toBeNull();
 });
 
@@ -81,11 +79,4 @@ test('JSON keeps the existing keys and adds numeric_code and minor_unit', () => 
     currency_code: 'JPY', numeric_code: '392', minor_unit: 0, currency: 'Japanese yen', location: 'Japan',
     rate: '160.0000', converted_amount: '16000', margined_rate: '160.0000', margined_amount: '16000',
   }]);
-});
-
-test('PDF text only holds letters its font can draw', () => {
-  expect(toPDFRows(build(['PLN']))[0][3]).toBe('Polish zloty');
-  expect(toPDFRows(build(['ANG']))[0][4]).toBe('Curaçao, Sint Maarten');
-  toPDFRows(build(Object.keys(currencyMapping))).flat()
-    .forEach(s => expect(s).toMatch(/^[\x20-\x7E\u00A0-\u00FF]*$/));
 });

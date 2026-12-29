@@ -8,11 +8,14 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 
 ### Added
 - Backend tests (`back/tests/`)
-- CSV, PDF and JSON exports include each currency's ISO numeric code and minor unit; amounts use that number of decimals, and CSV fields with commas are quoted
+- CSV and JSON exports include each currency's ISO numeric code and minor unit; amounts use that number of decimals, and CSV fields with commas are quoted
 
 ### Changed
 - Improved database error handling and connection management
 - Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date
+
+### Removed
+- PDF export on the rates page, and the libraries it used
 
 ## [1.0.0] - 2026-06-02
 

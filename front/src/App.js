@@ -5,9 +5,7 @@ import ReactGA from 'react-ga4';
 import './App.css';
 import 'flag-icons/css/flag-icons.min.css';
 import currencyMapping from './currencyMapping.json';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { EXPORT_HEADERS, buildExportRows, toCSV, toJSONRates, toPDFRows } from './exportData';
+import { buildExportRows, toCSV, toJSONRates } from './exportData';
 import Header from './Header';
 import Footer from './Footer';
 import About from './pages/About';
@@ -308,7 +306,6 @@ function ConversionUI({ darkMode, onToggleDark }) {
   // Export helpers
   const getExportRows = () => buildExportRows({ codes: getDisplayCodes(), rates: data.conversion_rates, base: selectedBase, amount, margin });
   const exportToCSV   = rows => { const b=new Blob([toCSV(rows)],{type:'text/csv'}); const l=document.createElement('a'); l.href=URL.createObjectURL(b); l.download='exchange_rates.csv'; document.body.appendChild(l); l.click(); document.body.removeChild(l); };
-  const exportToPDF   = rows => { const doc=new jsPDF({orientation:'landscape'}); autoTable(doc,{head:[EXPORT_HEADERS],body:toPDFRows(rows),styles:{fontSize:8},headStyles:{fillColor:[30,58,95]}}); doc.save('exchange_rates.pdf'); };
   const exportToJSON  = rows => {
     const json = {
       base: selectedBase,
@@ -322,7 +319,7 @@ function ConversionUI({ darkMode, onToggleDark }) {
   };
   const handleExportSelection = fmt => {
     const rows=getExportRows();
-    if(fmt==='csv') exportToCSV(rows); else if(fmt==='pdf') exportToPDF(rows); else if(fmt==='json') exportToJSON(rows);
+    if(fmt==='csv') exportToCSV(rows); else if(fmt==='json') exportToJSON(rows);
   };
 
   const codesToDisplay = getDisplayCodes();
@@ -385,7 +382,6 @@ function ConversionUI({ darkMode, onToggleDark }) {
               {exportMenuVisible && (
                 <div className="export-menu">
                   <button onMouseDown={e => { e.preventDefault(); handleExportSelection('csv');  setExportMenuVisible(false); }}>CSV</button>
-                  <button onMouseDown={e => { e.preventDefault(); handleExportSelection('pdf');  setExportMenuVisible(false); }}>PDF</button>
                   <button onMouseDown={e => { e.preventDefault(); handleExportSelection('json'); setExportMenuVisible(false); }}>JSON</button>
                 </div>
               )}
