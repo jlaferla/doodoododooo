@@ -21,7 +21,7 @@ function PrivacyPolicy() {
         cookies and do not track you across other websites for advertising purposes.
       </p>
       <p>
-        FX Ping also stores your selected base currency and view preference (table/cards) in your
+        FX Ping also stores your selected base currency and light or dark mode choice in your
         browser's <code>localStorage</code>. This data never leaves your device.
       </p>
 
