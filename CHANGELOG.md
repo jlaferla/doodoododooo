@@ -27,7 +27,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Currency news is hidden when it is more than 7 days old
 - Analytics count one page view per page visited
 - The site also works when the browser blocks saved settings
-- The privacy page lists every service the site uses, what is counted and what your browser stores; the terms mention partner links
+- The privacy page is shorter and up to date; the terms mention partner links
 - Improved database error handling and connection management
 - Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date
 - Wise banners are labelled as partner links, and the About page explains them and no longer says "no ads"
