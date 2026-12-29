@@ -4,6 +4,15 @@ All notable changes to FX Ping are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
+## [Unreleased]
+
+### Added
+- Backend tests (`back/tests/`)
+
+### Changed
+- Improved database error handling and connection management
+- Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date
+
 ## [1.0.0] - 2026-06-02
 
 First tagged release. Establishes a baseline for future versioning.

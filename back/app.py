@@ -7,6 +7,7 @@ import requests
 import threading
 import time
 import os
+from contextlib import contextmanager
 import psycopg2
 import psycopg2.extras
 import psycopg2.pool
@@ -43,7 +44,11 @@ exchange_data = {}
 # Database helpers
 # ─────────────────────────────────────────
 
+DB_POOL_MAX = 5
+DB_WAIT_SECONDS = 5  # how long a request waits for a free connection
+
 _pool = None
+_db_slots = threading.BoundedSemaphore(DB_POOL_MAX)
 
 def init_pool():
     """Create a persistent connection pool at startup."""
@@ -53,7 +58,7 @@ def init_pool():
         return
     if database_url.startswith("postgres://"):
         database_url = database_url.replace("postgres://", "postgresql://", 1)
-    _pool = psycopg2.pool.SimpleConnectionPool(1, 5, database_url)
+    _pool = psycopg2.pool.ThreadedConnectionPool(1, DB_POOL_MAX, database_url)
     print("Connection pool initialised.")
 
 def get_db():
@@ -68,27 +73,48 @@ def get_db():
     return psycopg2.connect(database_url)
 
 def return_db(conn):
-    """Return a connection to the pool."""
-    if _pool and conn:
-        _pool.putconn(conn)
+    """Roll back anything uncommitted, then return the connection to the pool (or close it)."""
+    try:
+        conn.rollback()
+        broken = False
+    except Exception as e:
+        print("Discarding database connection:", e)
+        broken = True
+    if _pool:
+        _pool.putconn(conn, close=broken)
+    else:
+        conn.close()
+
+@contextmanager
+def db_connection():
+    """Yield a connection, waiting briefly for a free one, and always hand it back."""
+    if not _db_slots.acquire(timeout=DB_WAIT_SECONDS):
+        raise psycopg2.pool.PoolError("timed out waiting for a database connection")
+    try:
+        conn = get_db()
+        try:
+            yield conn
+        finally:
+            return_db(conn)
+    finally:
+        _db_slots.release()
 
 
 def init_db():
     """Create the rates table if it doesn't exist. Called once on startup."""
     try:
-        conn = get_db()
-        cur = conn.cursor()
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS daily_rates (
-                date        DATE        NOT NULL,
-                currency    VARCHAR(10) NOT NULL,
-                rate        NUMERIC(20, 8) NOT NULL,
-                PRIMARY KEY (date, currency)
-            );
-        """)
-        conn.commit()
-        cur.close()
-        return_db(conn)
+        with db_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS daily_rates (
+                    date        DATE        NOT NULL,
+                    currency    VARCHAR(10) NOT NULL,
+                    rate        NUMERIC(20, 8) NOT NULL,
+                    PRIMARY KEY (date, currency)
+                );
+            """)
+            conn.commit()
+            cur.close()
         print("Database initialised.")
     except Exception as e:
         print("Database init error:", e)
@@ -120,23 +146,22 @@ def store_daily_rates():
         else:
             rate_date = datetime.utcnow().date()
 
-        conn = get_db()
-        cur = conn.cursor()
+        with db_connection() as conn:
+            cur = conn.cursor()
 
-        rows = [(rate_date, currency, rate) for currency, rate in rates.items()]
-        psycopg2.extras.execute_values(
-            cur,
-            """
-            INSERT INTO daily_rates (date, currency, rate)
-            VALUES %s
-            ON CONFLICT (date, currency) DO UPDATE SET rate = EXCLUDED.rate
-            """,
-            rows
-        )
+            rows = [(rate_date, currency, rate) for currency, rate in rates.items()]
+            psycopg2.extras.execute_values(
+                cur,
+                """
+                INSERT INTO daily_rates (date, currency, rate)
+                VALUES %s
+                ON CONFLICT (date, currency) DO UPDATE SET rate = EXCLUDED.rate
+                """,
+                rows
+            )
 
-        conn.commit()
-        cur.close()
-        return_db(conn)
+            conn.commit()
+            cur.close()
         print(f"store_daily_rates: stored {len(rows)} rates for {rate_date}.")
     except Exception as e:
         print("store_daily_rates error:", e)
@@ -178,6 +203,15 @@ def update_exchange_rates():
 # Routes
 # ─────────────────────────────────────────
 
+def is_valid_date(value):
+    """True only for a real calendar date written as YYYY-MM-DD."""
+    try:
+        # Comparing back rejects unpadded forms such as 2026-1-5, which strptime accepts
+        return datetime.strptime(value, "%Y-%m-%d").date().isoformat() == value
+    except ValueError:
+        return False
+
+
 @app.route('/rates', methods=['GET'])
 def get_rates():
     if not exchange_data:
@@ -198,14 +232,15 @@ def get_historical_rates():
     date_str = request.args.get('date')
     if not date_str:
         return jsonify({"error": "date parameter required (YYYY-MM-DD)"}), 400
+    if not is_valid_date(date_str):
+        return jsonify({"error": "date must be a valid date (YYYY-MM-DD)"}), 400
 
     try:
-        conn = get_db()
-        cur = conn.cursor()
-        cur.execute("SELECT currency, rate FROM daily_rates WHERE date = %s::date", (date_str,))
-        rows = cur.fetchall()
-        cur.close()
-        return_db(conn)
+        with db_connection() as conn:
+            cur = conn.cursor()
+            cur.execute("SELECT currency, rate FROM daily_rates WHERE date = %s::date", (date_str,))
+            rows = cur.fetchall()
+            cur.close()
     except RuntimeError as e:
         return jsonify({"error": str(e)}), 503
     except Exception as e:
@@ -244,23 +279,25 @@ def get_history():
 
     if not symbol:
         return jsonify({"error": "symbol parameter is required"}), 400
+    for name, value in (("from", date_from), ("to", date_to)):
+        if not is_valid_date(value):
+            return jsonify({"error": f"{name} must be a valid date (YYYY-MM-DD)"}), 400
 
     try:
-        conn = get_db()
-        cur = conn.cursor()
+        with db_connection() as conn:
+            cur = conn.cursor()
 
-        # Fetch USD→symbol and USD→base rows in one query
-        cur.execute("""
-            SELECT date, currency, rate
-            FROM daily_rates
-            WHERE date BETWEEN %s AND %s
-              AND currency = ANY(%s)
-            ORDER BY date ASC
-        """, (date_from, date_to, [base, symbol]))
+            # Fetch USD→symbol and USD→base rows in one query
+            cur.execute("""
+                SELECT date, currency, rate
+                FROM daily_rates
+                WHERE date BETWEEN %s AND %s
+                  AND currency = ANY(%s)
+                ORDER BY date ASC
+            """, (date_from, date_to, [base, symbol]))
 
-        rows = cur.fetchall()
-        cur.close()
-        return_db(conn)
+            rows = cur.fetchall()
+            cur.close()
 
         # Organise into {date: {currency: rate}}
         by_date = {}
