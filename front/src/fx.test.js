@@ -1,7 +1,7 @@
 import currencyMapping from './currencyMapping.json';
 import {
   CHARTED, EXCLUDED, POPULAR, chartLink, checkFee, cleanPastedAmount, crossRate, describeChange, describeFee, feeBand, formatAmount, formatDate, formatRate,
-  historyPoints, inputWidth, matchesCurrency, pairFrom, plainRate, sortCodes, sourcesDiffer, withCommas, withMargin,
+  historyPoints, inputWidth, matchesCurrency, pairFrom, plainRate, sortCodes, sourcesDiffer, totalCost, withCommas, withMargin,
 } from './fx';
 
 // Units of each currency per 1 USD
@@ -95,6 +95,44 @@ describe('checkFee', () => {
       'Favourable', 'Excellent', 'Excellent', 'Typical retail', 'Typical retail',
       'Above average', 'Above average', 'Expensive', 'Expensive',
     ]);
+  });
+});
+
+describe('totalCost', () => {
+  const cost = (midRate, sent, received, otherFees, from = 'USD', to = 'EUR') =>
+    totalCost(checkFee({ midRate, sent, received }), { sent, otherFees, from, to });
+  const expectCost = (result, total, paid, pct) => {
+    expect(result.total).toBeCloseTo(total, 8);
+    expect(result.paid).toBeCloseTo(paid, 8);
+    expect(result.pct).toBeCloseTo(pct, 2);
+  };
+  test('adds the fee to what the rate cost', () => {
+    // 1,000 × 0.9 = 900; 873 arrived: 27 EUR short, or 30 USD; 30 + 20 = 50 of 1,020 paid
+    expectCost(cost(0.9, 1000, 873, 20), 50, 1020, 4.90);
+  });
+  test('no decimals (JPY) and three (KWD)', () => {
+    // 100,000 × 0.005 = 500; 490 arrived: 10 USD short, or 2,000 JPY; + 1,500 = 3,500 of 101,500
+    expectCost(cost(0.005, 100000, 490, 1500, 'JPY', 'USD'), 3500, 101500, 3.45);
+    // 100 × 3.2 = 320; 316.8 arrived: 3.20 USD short, or 1 KWD; + 0.125 = 1.125 of 100.125
+    expectCost(cost(3.2, 100, 316.8, 0.125, 'KWD', 'USD'), 1.125, 100.125, 1.12);
+  });
+  test('a gain on the rate comes off the fee, and can be more than it', () => {
+    // 1,000 × 0.8 = 800; 816 arrived: 16 EUR more, or 20 USD
+    expectCost(cost(0.8, 1000, 816, 25), 5, 1025, 0.49);
+    expectCost(cost(0.8, 1000, 816, 5), -15, 1005, -1.49);
+    expect(cost(0.8, 1000, 816, 20)).toMatchObject({ total: 0, pct: 0 });
+  });
+  test('the parts shown add up to the total shown', () => {
+    // 22.48 × 1.1111 = 24.9775; 25.05 arrived: 0.0725 USD more, or 0.0652 EUR; 48.16 - 0.07 = 48.09
+    const result = cost(1.1111, 22.48, 25.05, 48.16, 'EUR', 'USD');
+    expect([result.rateCost, result.total].map(value => formatAmount(value, 'EUR'))).toEqual(['-0.07', '48.09']);
+  });
+  test('a rate cost that shows as zero is not in the total', () => {
+    // 1 × 500 = 500; 499.6 arrived: 0.4 JPY short shows as 0, though it is 0.0008 KWD
+    expect(cost(500, 1, 499.6, 0.5, 'KWD', 'JPY')).toMatchObject({ rateCost: 0, total: 0.5 });
+  });
+  test('nothing without a fee', () => {
+    [NaN, 0].forEach(fee => expect(cost(0.8, 1000, 776, fee)).toBeNull());
   });
 });
 

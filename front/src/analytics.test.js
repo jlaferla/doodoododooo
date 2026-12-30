@@ -313,14 +313,35 @@ describe('events', () => {
     expect(events('fee_check')).toEqual([]);
     // 1,000 USD is 800 EUR at mid-market
     for (const amount of ['768', '769', '800', '816', '784', '700']) { type('They received', amount); await settle(3000); }
-    const check = (fee_band, past_date = false) => ({ from: 'USD', to: 'EUR', fee_band, past_date });
+    const check = (fee_band, past_date = false) => ({ from: 'USD', to: 'EUR', fee_band, past_date, other_fees: false });
     const bands = [check('Above average'), check('Excellent'), check('Favourable'), check('Typical retail'), check('Expensive')];
     expect(events('fee_check')).toEqual(bands);
     fireEvent.click(screen.getByRole('button', { name: 'Swap currencies' }));
     type('Rate from', '2026-05-05');
     await settle(3000);
-    expect(events('fee_check').slice(5)).toEqual([{ from: 'EUR', to: 'USD', fee_band: 'Favourable', past_date: true }]);
+    expect(events('fee_check').slice(5)).toEqual([{ from: 'EUR', to: 'USD', fee_band: 'Favourable', past_date: true, other_fees: false }]);
     expect(JSON.stringify(events())).not.toMatch(/7\d\d|2026/);
+  });
+
+  test('fee_check: only whether there was another fee, never how much', async () => {
+    navigator.sendBeacon = jest.fn(() => true);
+    await visit('/fee-checker');
+    // 1,000 GBP is 1,066.67 EUR at mid-market. A pair no other test here checks.
+    pick('Currency sent', 'GBP');
+    type('Other fees paid', '43.21');
+    type('They received', '1000');
+    await settle(3000);
+    expect(events('fee_check')).toEqual([{ from: 'GBP', to: 'EUR', fee_band: 'Expensive', past_date: false, other_fees: true }]);
+    type('Other fees paid', '43210'); // still the same check
+    await settle(3000);
+    expect(events('fee_check')).toHaveLength(1);
+    window.dispatchEvent(new Event('pagehide'));
+    const own = navigator.sendBeacon.mock.calls.map(([, body]) => body).join();
+    delete navigator.sendBeacon;
+    expect(own).toContain('["check","GBP-EUR"],["fee_band","Expensive"]');
+    const urls = global.fetch.mock.calls.map(([url]) => url).join();
+    // 43.21; the total is 62.50 + 43.21 = 105.71 of 1,043.21, 10.13%
+    expect([own, urls, window.location.href, JSON.stringify(hits())].join()).not.toMatch(/43[.,]?21|105[.,]?71|10[.,]13|other-fees/);
   });
 
   test('partner_click, without touching the links', async () => {
