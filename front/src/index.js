@@ -13,8 +13,8 @@ if ('serviceWorker' in navigator) {
 
 const container = document.getElementById('root');
 
-// react-snap pre-renders HTML into the container; use hydrateRoot to attach
-// to existing markup. On a cold load (no pre-rendered content) use createRoot.
+// If the container already has markup, use hydrateRoot to attach to it.
+// Otherwise (as in a normal build, where it is empty) use createRoot.
 if (container.hasChildNodes()) {
   hydrateRoot(
     container,
