@@ -44,7 +44,7 @@ export const NumberInput = ({ ref, value, ...props }) => (
 );
 
 // Amount field with thousands separators, digit limit and paste clean-up. `value` has no commas.
-export function AmountInput({ id, value, onChange, dp = 2 }) {
+export function AmountInput({ id, value, onChange, dp = 2, ...props }) {
   const ref = useRef(null);
   const caret = useRef(null);   // digits before the cursor, until the next draw
   const [, redraw] = useState(0);
@@ -74,7 +74,7 @@ export function AmountInput({ id, value, onChange, dp = 2 }) {
     if (raw !== null) onChange(raw);
   };
 
-  return <NumberInput ref={ref} id={id} value={withCommas(value)} onChange={handleChange} onPaste={handlePaste} />;
+  return <NumberInput ref={ref} id={id} value={withCommas(value)} onChange={handleChange} onPaste={handlePaste} {...props} />;
 }
 
 export const SwapButton = ({ onClick, label = 'Swap currencies' }) => (

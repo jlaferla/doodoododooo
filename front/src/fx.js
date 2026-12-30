@@ -105,12 +105,14 @@ export function checkFee({ midRate, sent, received }) {
   };
 }
 
+// Less than this shows as 0
+const smallest = code => 0.5 / 10 ** minorUnits(code);
+
 // The heading and verdict for a result. `code` is the currency received.
 export function describeFee({ marginPct, costReceived }, code) {
-  const smallest = 0.5 / 10 ** minorUnits(code); // less than this shows as 0
   const pct = Math.abs(marginPct).toFixed(2);
   if (marginPct < -1e-9) { // above mid-market; anything closer is a rounding error in the sum
-    const shows = costReceived < -smallest;
+    const shows = costReceived < -smallest(code);
     return {
       heading: shows ? 'Better than mid-market by' : 'No hidden fee',
       verdict: pct === '0.00' ? 'Slightly in your favour' : `${pct}% in your favour`,
@@ -118,8 +120,21 @@ export function describeFee({ marginPct, costReceived }, code) {
       isCost: false,
     };
   }
-  const isCost = costReceived > smallest;
+  const isCost = costReceived > smallest(code);
   return { heading: 'Hidden fee', verdict: `${pct}%. ${feeBand(Math.max(0, marginPct))}`, amount: isCost ? costReceived : 0, isCost };
+}
+
+// An amount as it is on screen, so that parts shown always add up to the total shown
+const shown = (value, code) => Number(formatAmount(value, code).replace(/,/g, ''));
+
+// The rate and the fees paid on top of `sent`, in the currency sent. Below zero, the visitor came out ahead.
+// `from` and `to` are the currency codes. Null without a fee.
+export function totalCost({ costReceived, costSent }, { sent, otherFees, from, to }) {
+  if (!(otherFees > 0)) return null;
+  const rateCost = Math.abs(costReceived) > smallest(to) ? shown(costSent, from) : 0; // as in describeFee
+  const total = shown(rateCost + otherFees, from);
+  const paid = sent + otherFees;
+  return { rateCost, total, paid, pct: (total / paid) * 100 };
 }
 
 export const feeBand = pct =>

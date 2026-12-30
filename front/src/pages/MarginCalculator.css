@@ -25,6 +25,21 @@
   min-height: 44px; border: 0; background: none; color: var(--band-text); cursor: pointer;
   font-weight: 600; text-decoration: underline; text-underline-offset: 4px;
 }
+.fee-other { display: flex; align-items: center; gap: 14px; margin-top: -10px; }
+.fee-other .field { flex: none; flex-direction: row; align-items: center; gap: 14px; }
+.fee-other .number { width: 200px; }
+.fee-other p { font-size: 16px; line-height: 1.35; color: var(--band-soft); }
+@media (max-width: 640px) { /* the label goes above the box, the hint stays beside it */
+  .fee-other { align-items: flex-end; }
+  .fee-other .field { flex-direction: column; align-items: stretch; gap: 6px; }
+  .fee-other .number { width: 160px; }
+  .fee-other p { font-size: 15px; min-height: 56px; }
+}
+@media (max-width: 359px) { /* too narrow for both */
+  .fee-other { flex-direction: column; align-items: stretch; gap: 6px; }
+  .fee-other .number { width: auto; }
+  .fee-other p { min-height: 0; }
+}
 .fee { display: flex; flex-wrap: wrap; gap: 36px clamp(32px, 5vw, 72px); }
 .fee-main { flex: 1.2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .fee-big {
@@ -49,6 +64,10 @@
 .scale-ticks span:nth-child(3) { left: 30%; }
 .scale-ticks span:nth-child(4) { left: 50%; }
 .scale-ticks span:nth-child(5) { right: 0; }
+.fee-total { border-top: 1px solid var(--line); }
+.fee-total .fee-row { flex-wrap: wrap; gap: 0 16px; }
+.fee-total dd { margin-left: auto; }
+.fee-total .fee-share { flex-basis: 100%; font-weight: 400; color: var(--text-2); }
 .fee-main .wise { margin-top: 14px; }
 
 .fee-card { flex: 1 1 300px; align-self: flex-start; padding-top: 24px; display: flex; flex-direction: column; gap: 14px; }

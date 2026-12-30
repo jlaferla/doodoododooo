@@ -6,7 +6,7 @@ import { track, useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import {
   EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, describeFee, feeBand, formatAmount, formatDate, formatRate,
-  minorUnits, priorityFirst,
+  minorUnits, priorityFirst, totalCost,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, PartnerNote, SwapButton, WiseBanner } from '../ui';
 import { getRates, useLoad } from '../useLoad';
@@ -19,12 +19,30 @@ const WISE_LINK   = 'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:110
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
-const Row = ({ label, children }) => <div className="fee-row"><dt>{label}</dt><dd>{children}</dd></div>;
+const Row = ({ label, note, children }) => (
+  <div className="fee-row"><dt>{label}</dt><dd>{children}</dd>{note && <dd className="fee-share">{note}</dd>}</div>
+);
 
-function Result({ result, received, from, to }) {
+// What the transfer cost altogether, once the visitor has added a fee
+function Total({ cost, otherFees, from }) {
+  const { rateCost, total, paid, pct } = cost;
+  const money = value => <span className="nowrap">{formatAmount(Math.abs(value), from)} {from}</span>;
+  return (
+    <dl className="fee-total">
+      {rateCost < 0 && <Row label="Gained on the rate">{money(rateCost)}</Row>}
+      <Row label="Other fees">{money(otherFees)}</Row>
+      <Row label={total < 0 ? 'Total in your favour' : 'Total cost'} note={<>{Math.abs(pct).toFixed(2)}% of the {money(paid)} you paid</>}>
+        <strong>{money(total)}</strong>
+      </Row>
+    </dl>
+  );
+}
+
+function Result({ result, sent, received, otherFees, from, to }) {
   const { marginPct, costSent } = result;
   const { heading, verdict, amount, isCost } = describeFee(result, to);
   const amountT  = `${formatAmount(amount, to)} ${to}`;
+  const cost     = totalCost(result, { sent, otherFees, from, to });
   const position = Math.min(Math.max(marginPct, 0), 10) * 10; // 0–10% fills the scale
 
   return (
@@ -43,6 +61,7 @@ function Result({ result, received, from, to }) {
         <div className="scale-ticks" aria-hidden="true">
           <span>0%</span><span>1%</span><span>3%</span><span>5%</span><span>10%+</span>
         </div>
+        {cost && <Total cost={cost} otherFees={otherFees} from={from} />}
         <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" />
       </section>
 
@@ -70,6 +89,7 @@ export default function MarginCalculator() {
   const [sendCurrency, setSendCurrency] = useState('USD');
   const [recvAmount, setRecvAmount]     = useState('');
   const [recvCurrency, setRecvCurrency] = useState('EUR');
+  const [feeAmount, setFeeAmount]       = useState(''); // in the currency sent
 
   const today = getToday();
   const { status, data, error, retry } = useLoad(date, () => getRates(date ? `/rates/historical?date=${date}` : '/rates'));
@@ -77,17 +97,22 @@ export default function MarginCalculator() {
 
   const codes = useMemo(() => (rates ? ALL_CODES.filter(c => rates[c]) : ALL_CODES), [rates]);
 
-  const changeSend = code => { setSendCurrency(code); setSendAmount(a => clipDecimals(a, minorUnits(code))); };
+  const changeSend = code => {
+    setSendCurrency(code);
+    [setSendAmount, setFeeAmount].forEach(set => set(a => clipDecimals(a, minorUnits(code))));
+  };
   const changeRecv = code => { setRecvCurrency(code); setRecvAmount(a => clipDecimals(a, minorUnits(code))); };
   const swap = () => {
     setSendCurrency(recvCurrency);
     setRecvCurrency(sendCurrency);
     setSendAmount(recvAmount);
     setRecvAmount(sendAmount);
+    setFeeAmount(''); // it was in the other currency
   };
 
   const sent     = parseFloat(sendAmount);
   const received = parseFloat(recvAmount);
+  const otherFees = parseFloat(feeAmount);
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
   const dayText  = date ? formatDate(date) : 'today';
@@ -95,9 +120,9 @@ export default function MarginCalculator() {
   // Rounding can leave a tiny negative fee, which the result shows as no fee
   const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
   useTrackResult('fee_check',
-    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today },
+    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today, other_fees: otherFees > 0 },
     `${sendCurrency}-${recvCurrency} ${band}`,
-    [sendAmount, sendCurrency, recvAmount, recvCurrency, date].join());
+    [sendAmount, sendCurrency, recvAmount, recvCurrency, date, feeAmount].join());
 
   return (
     <>
@@ -128,6 +153,12 @@ export default function MarginCalculator() {
             <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
           </p>
         )}
+        <div className="fee-other">
+          <Field id="other-fees" label="Other fees paid" className="amount">
+            <AmountInput id="other-fees" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} aria-describedby="other-fees-hint" />
+          </Field>
+          <p id="other-fees-hint">Optional, in {sendCurrency}. Only fees on top of the amount you sent.</p>
+        </div>
       </Band>
 
       <main className="page">
@@ -138,7 +169,7 @@ export default function MarginCalculator() {
         {status === 'ready' && (missing
           ? <p className="status" role="status">We don’t have a rate for {currencyName(missing)} on this date. Please choose another currency or date.</p>
           : result
-            ? <Result result={result} received={received} from={sendCurrency} to={recvCurrency} />
+            ? <Result result={result} sent={sent} received={received} otherFees={otherFees} from={sendCurrency} to={recvCurrency} />
             : <p className="status">Enter both amounts to see the fee.</p>)}
 
         <p className="fee-info muted">

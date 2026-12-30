@@ -17,6 +17,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Every page has its own title, description and share details, also for search engines and link previews that don't run JavaScript
 - Guides and news posts have structured data
 - Guide: how to check what your bank charged on a transfer abroad, with a worked example, linked to and from the Fee Checker
+- Fee Checker: an optional box for other fees charged on top, which adds the total cost to the result
 - Frontend tests for formatting, conversion, margin, Fee Checker and sorting, and for each page with a mocked API
 
 ### Changed
