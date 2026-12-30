@@ -1,7 +1,8 @@
 // src/FeeDemo.js - the animated example in the bank transfer guide. It is made of the Fee Checker's own pieces and
 // maths, but nothing in it can be used, and it loads and counts nothing.
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Chevron } from './CurrencyDropdown';
+import { DemoSteps, useDemo } from './demoPlayer';
 import { FeeFields, HiddenFee } from './FeeResult';
 import { checkFee, feeBand, formatAmount, formatRate, inputWidth, totalCost, withCommas } from './fx';
 import { SwapIcon } from './ui';
@@ -30,11 +31,6 @@ const STEPS = [
   { name: 'Total cost', ms: 1000,
     text: <>With the {formatAmount(transferFee, from)} {from} fee, the transfer cost {money(cost.total, from)} in total. That is {cost.pct.toFixed(2)}% of the {formatAmount(cost.paid, from)} {from} you paid.</> },
 ];
-const STARTS = STEPS.map((_, i) => STEPS.slice(0, i).reduce((sum, { ms }) => sum + ms, 0));
-const END    = STARTS[5] + STEPS[5].ms;
-const TICK   = 100;
-
-const endOf  = step => STARTS[step] + STEPS[step].ms - TICK; // everything in the step is done, the next hasn't begun
 const typed  = (value, ms) => withCommas(String(value).slice(0, Math.max(0, Math.floor((ms - 700) / 180))));
 
 // Looks like a field, but is only text
@@ -48,41 +44,15 @@ const Amount = ({ name, active, value, code }) => (
 );
 const Pick = ({ children, ...props }) => <Box className="cdd-trigger" {...props}>{children}<Chevron /></Box>;
 
-const noMotion = () => !window.IntersectionObserver || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-
 export default function FeeDemo() {
-  const [still] = useState(noMotion);           // no motion: the last step, and the others by button
-  const [time, setTime]       = useState(still ? endOf(5) : 0); // the whole demo follows from this, in ms
-  const [playing, setPlaying] = useState(false);
-  const touched = useRef(still);                // it starts by itself at most once
-  const windowRef = useRef(null);
+  const demo = useDemo(STEPS);
+  const { frameRef: windowRef, step, at } = demo;
   const pageRef   = useRef(null);
   const ringRef   = useRef(null);
 
-  const step   = STARTS.filter(start => time >= start).length - 1;
-  const ended  = time >= endOf(5);
-  const at     = i => time - STARTS[i];
   const active = [
     at(0) < 2200 ? 'sent' : 'sentCurrency', 'transferFee', at(2) < 2200 ? 'received' : 'receivedCurrency', 'date',
   ][step];
-
-  useEffect(() => {
-    if (still) return undefined;
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      if (!touched.current) { touched.current = true; setPlaying(true); }
-    }, { threshold: 0.6 });
-    observer.observe(windowRef.current);
-    return () => observer.disconnect();
-  }, [still]);
-
-  useEffect(() => {
-    if (!playing) return undefined;
-    const timer = setInterval(() => setTime(t => Math.min(t + TICK, END)), TICK);
-    return () => clearInterval(timer);
-  }, [playing]);
-  useEffect(() => { if (ended) setPlaying(false); }, [ended]);
 
   // Scrolls the little page to the active field or the result, and puts the ring around the field
   useLayoutEffect(() => {
@@ -103,10 +73,7 @@ export default function FeeDemo() {
     const sizes = new ResizeObserver(place); // the width of the screen, or the fonts arriving
     [windowRef.current, pageRef.current].forEach(node => sizes.observe(node));
     return () => sizes.disconnect();
-  }, [step, active]);
-
-  const go   = i => { touched.current = true; setPlaying(false); setTime(endOf(i)); };
-  const play = () => { touched.current = true; if (ended) setTime(0); setPlaying(v => !v); };
+  }, [windowRef, step, active]);
 
   const code   = at(0) >= 3000 ? from : 'USD'; // the page starts on US dollars
   const amount = (name, value, i, end) => <Amount name={name} active={active} value={typed(value, at(i))} code={end} />;
@@ -134,24 +101,7 @@ export default function FeeDemo() {
           <div className="demo-ring" ref={ringRef} />
         </div>
       </div>
-      <div className="demo-captions">
-        {STEPS.map(({ name, text }, i) => (
-          <p key={name} className={i === step ? 'is-on' : undefined}><span className="demo-count">{i + 1} of {STEPS.length}</span> {text}</p>
-        ))}
-      </div>
-      <div className="demo-controls">
-        {!still && <button type="button" className="btn-line" onClick={play}>{playing ? 'Pause' : ended ? 'Replay' : 'Play'}</button>}
-        <div role="group" aria-label="Steps">
-          {STEPS.map(({ name }, i) => (
-            <button key={name} type="button" aria-label={`Step ${i + 1}: ${name}`} aria-current={i === step ? 'step' : undefined}
-              onClick={() => go(i)}><span>{i + 1}</span></button>
-          ))}
-        </div>
-      </div>
-      <details>
-        <summary>Read the steps as text</summary>
-        <ol>{STEPS.map(({ name, text }) => <li key={name}>{text}</li>)}</ol>
-      </details>
+      <DemoSteps steps={STEPS} demo={demo} />
     </figure>
   );
 }

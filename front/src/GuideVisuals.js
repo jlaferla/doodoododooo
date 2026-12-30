@@ -3,21 +3,15 @@
 import React from 'react';
 import FeeDemo from './FeeDemo';
 import { Scale } from './FeeResult';
-import { FEE_BANDS } from './fx';
+import { BandList, MarginSlider, TwoOffers } from './MarginVisuals';
 import './GuideVisuals.css';
-
-const bandRange = (min, max) =>
-  min === 0 ? `Under ${max}%` : max ? `${min}% to just under ${max}%` : `${min}% or more`;
 
 // What the Fee Checker calls each size of fee
 function FeeBands() {
-  const bands = FEE_BANDS.map(({ min, name }, i) => ({ name, range: bandRange(min, FEE_BANDS[i + 1]?.min) }));
   return (
     <figure className="visual">
       <Scale label="Fee scale from 0 to 10% and above, in four bands" />
-      <ul className="bands">
-        {bands.map(({ name, range }) => <li key={name}><strong>{name}</strong><span>{range}</span></li>)}
-      </ul>
+      <BandList />
     </figure>
   );
 }
@@ -48,4 +42,4 @@ function MoneyRoute() {
   );
 }
 
-export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute };
+export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute, 'two-offers': TwoOffers, 'margin-slider': MarginSlider };

@@ -99,7 +99,7 @@ const POSTS = {
     description: 'Most days, exchange rates drift. Now and then they lurch. How interest rates, inflation, elections and crises cause the biggest currency moves.',
   },
   'what-is-fx-margin': {
-    description: 'The margin hidden inside an exchange rate is often bigger than the fee you are shown. What FX margin is, how to work it out and how to compare offers.',
+    description: 'Even a transfer with no fee can cost you money, through a margin in the exchange rate. What FX margin is, how to work it out and how to compare offers.',
   },
   'why-are-weekend-exchange-rates-different': {
     description: 'Currency markets close at the weekend, so Saturday’s rate can look the same as Friday’s. Why banks may add extra margin, and what it means for you.',
@@ -125,7 +125,8 @@ function postMeta(post) {
       '@context': 'https://schema.org',
       '@graph': [
         {
-          '@type': 'BlogPosting', headline: post.title, description, datePublished: post.date, url,
+          '@type': 'BlogPosting', headline: post.title, description, datePublished: post.date,
+          ...(post.updated && { dateModified: post.updated }), url,
           mainEntityOfPage: url, image: `${SITE}/og-image.png`, author: { '@type': 'Organization', name: 'FX Ping', url: SITE },
         },
         {
@@ -206,12 +207,12 @@ export function metaFor(pathname, state) {
 // Every address with its own page. `listed` ones go in the sitemap. `updated` is 'daily' for pages that show
 // the day's rates, or the date the page last changed, where we know it.
 export function allPages() {
-  const newest = blogPosts.map(post => post.date).sort().pop();
+  const newest = blogPosts.map(post => post.updated || post.date).sort().pop();
   const updated = { '/': 'daily', '/rates': 'daily', '/blog': newest };
   return [
     ...Object.keys(FIXED).map(path => ({ path, listed: true, updated: updated[path] })),
     { path: STATS.path, listed: false },
-    ...blogPosts.map(post => ({ path: `/blog/${post.slug}`, listed: true, updated: post.date })),
+    ...blogPosts.map(post => ({ path: `/blog/${post.slug}`, listed: true, updated: post.updated || post.date })),
     ...Object.keys(currencyMapping).sort().map(code => ({ path: `/currency/${code}`, listed: hasRate(code), updated: 'daily' })),
   ];
 }

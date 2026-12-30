@@ -390,59 +390,65 @@ Next time you need to convert money, look up the mid-market rate first on FX Pin
   {
     slug: "what-is-fx-margin",
     title: "What is FX margin and how does it cost you money?",
-    subtitle: "The hidden charge buried inside every exchange rate",
+    subtitle: "The charge you don't see, because it is inside the exchange rate",
     date: "2026-03-19",
-    readTime: "5 min read",
+    updated: "2026-12-30",
+    readTime: "3 min read",
     category: "FX Explained",
     number: 5,
     illustration: "margin",
-    excerpt: "Most people focus on fees when sending money abroad. 'Zero commission!' sounds great. But the margin buried inside the exchange rate is usually far bigger - and far less visible.",
+    excerpt: "A transfer with no fee can still cost you money, through a margin in the exchange rate. How to spot it, work it out and compare offers.",
     content: `
-Most people focus on fees when sending money abroad. "Zero commission!" sounds great. But the fee is rarely the real cost. The margin buried inside the exchange rate is usually far bigger - and far less visible.
+FX margin is the gap between the mid-market rate and the rate you are given, as a percentage. It costs you money because less arrives at the other end, even when a transfer has "no fee". At a 4% margin, you lose 40 GBP of every 1,000 GBP you exchange.
 
-## What FX margin is
+The [mid-market rate](/blog/what-is-the-mid-market-rate) is the rate before anyone adds a margin. You may also see the margin called a markup or a spread.
 
-FX margin is the percentage difference between the mid-market rate (the real, interbank rate) and the rate a provider offers you.
+## Same money, two offers
 
-If the mid-market rate for GBP/USD is 1.2700 and your bank offers you 1.2446, the margin is:
+Would you pick the offer with no fee, or the one with a 10 GBP fee? Here is what happens to 1,000 GBP sent to euros with each. The numbers are made up.
 
-**(1.2700 − 1.2446) ÷ 1.2700 × 100 = 2%**
+[[two-offers]]
 
-On £5,000, a 2% margin costs you £100. On £50,000 - say, a property deposit abroad - it's £1,000. Gone, silently, inside the exchange rate.
+Offer A looks free because its whole cost is inside the rate. That is why it helps to compare what arrives, not only the fee.
 
-## Why it's invisible
+## Why it is easy to miss
 
-Banks and currency providers discovered long ago that people are far more sensitive to visible fees than to rate differences. "No fees" reads as "free." But the margin in the rate is the fee - it's just been moved somewhere less noticeable.
+The margin often isn't listed as a cost. Canada's consumer agency found that banks there show the rate they use, but [not the markup on its own](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html). Australia's competition regulator warns that a "fee free" service [isn't always the cheapest](https://www.accc.gov.au/consumers/specific-products-and-activities/foreign-currency-and-money-exchange), as there may still be a margin in its rate.
 
-Regulations in many countries now require providers to disclose the exchange rate they're using, but there's no requirement to prominently display the margin percentage. So most people never calculate it.
+## How to work it out
 
-## How different providers compare
+1. Find the mid-market rate on our [converter](/). It is updated once a day.
+2. Find the rate you were offered that day, the same way round. For pounds to euros, both should say how many euros you get for 1 GBP. If yours says how many pounds you pay for 1 EUR, divide 1 by it.
+3. Take the offered rate away from the mid-market rate. Divide the answer by the mid-market rate, then multiply by 100.
 
-As a rough guide:
-- **High-street banks:** 2.5% to 5% margin, sometimes more
-- **Airport bureaux de change:** 5% to 10% (sometimes worse)
-- **Online transfer services (Wise, OFX):** 0.3% to 1%
-- **Specialist FX brokers:** 0.1% to 0.5% on large amounts
+For offer A, that is:
 
-The differences are stark. On a £20,000 transfer, a 4% bank margin versus a 0.5% specialist margin is a £700 difference.
+**(1.2000 − 1.1520) ÷ 1.2000 × 100 = 4%**
 
-## The "zero fee" trap
+Already sent the money? Our [Fee Checker](/fee-checker) works out the margin from what you sent and what arrived. Our guide to [checking what your bank charged](/blog/how-to-check-what-your-bank-charged-international-transfer) takes you through it.
 
-A provider advertising "zero commission" or "no fees" is not necessarily offering a good deal - they may simply be making their money entirely through the margin instead of a separate fee. Always compare the actual exchange rate to the mid-market rate, not just the fee line.
+## How much is a lot?
 
-## How to calculate it yourself
+Move the slider to see what a margin takes from 1,000 GBP. The labels are the ones our Fee Checker uses. They are our own rule of thumb, not an official scale.
 
-1. Look up the mid-market rate on FX Ping or Google
-2. Note the rate your provider is offering
-3. Apply the formula: **(mid-market − offered) ÷ mid-market × 100**
+[[margin-slider]]
 
-That percentage is your true cost.
+The bigger the transfer, the more a margin costs. A 2% margin is 20 GBP on 1,000 GBP, but 1,000 GBP on 50,000 GBP.
 
-FX Ping's margin calculator does this in reverse - enter your margin percentage, and the table shows you what each converted amount looks like after the markup is applied. Useful for comparing what different providers would actually deliver into your account.
+## What do banks charge?
 
-## The takeaway
+It varies by bank, by currency and over time. Here are two sources, both about Canada:
 
-FX margin is the main way currency providers make money on retail transactions. It's not inherently bad - businesses need to profit - but being aware of it means you can compare providers honestly and avoid paying more than you need to.
+- Its consumer agency says bank markups are [typically about 1% to 4%](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html).
+- A 2026 [Bank of Canada staff paper](https://www.bankofcanada.ca/wp-content/uploads/2026/10/sap2026-49.pdf) looked at quotes for business payments, mostly from 2021 to 2024. The margin made up over 75% of the cost, far more than the fees.
+
+Your bank may be different, so check your own rate.
+
+## The margin isn't the whole cost
+
+Fees can come on top: one to send the money, one from a bank along the way, and one to receive it. So ask each provider the same question: if I pay this much in total, how much will arrive? Ask them all on the same day, because rates move.
+
+This is general information, not financial advice.
 `
   },
   {
