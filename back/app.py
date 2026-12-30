@@ -20,6 +20,8 @@ import psycopg2.pool
 from datetime import datetime, timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
 
+import usage
+
 app = Flask(__name__)
 
 # Trust Heroku's X-Forwarded-* headers so request.remote_addr is the real client IP
@@ -549,6 +551,14 @@ def get_history():
     except Exception as e:
         print("History endpoint error:", describe_error(e))
         return jsonify({"error": "Failed to retrieve historical data."}), 500
+
+
+# Visit counts and the owner's dashboard
+usage_totals = usage.register(
+    app, limiter, db_connection, describe_error,
+    now=lambda: datetime.utcfromtimestamp(time.time()),
+    known_codes=lambda: exchange_data.get("conversion_rates", {}),
+)
 
 
 # ─────────────────────────────────────────

@@ -13,6 +13,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Rates table headings sort by any column, also on phones: lowest first, highest first, then back to most used first
 - "Try again" messages when rates can't be loaded, and loading messages while they are
 - Analytics count these actions: a conversion, a fee check, a partner link click, an export, a currency page and its period
+- Our own daily counts of visits, time on pages and tools used, without cookies, and a private dashboard at `/stats` that needs `STATS_PASSWORD` on the server
 - Every page has its own title, description and share details, also for search engines and link previews that don't run JavaScript
 - Guides and news posts have structured data
 - Frontend tests for formatting, conversion, margin, Fee Checker and sorting, and for each page with a mocked API

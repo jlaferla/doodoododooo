@@ -10,11 +10,13 @@ import { KEYWORDS, allPages, metaFor } from './pageMeta';
 const HEAD  = readFileSync('public/index.html', 'utf8').match(/<head>([^]*)<\/head>/)[1].replace(/<script>[^]*?<\/script>/g, '');
 const pages = allPages().map(page => ({ ...page, ...metaFor(page.path) }));
 
+const shown = pages.filter(page => !page.noindex);
+
 describe('texts', () => {
   test('every route, post and currency has a page', () => {
     const routes = [...readFileSync('src/App.js', 'utf8').matchAll(/<Route path="([^"*]+)"\s+element=\{<(\w+)/g)]
       .filter(([, , element]) => element !== 'Navigate').map(([, path]) => path);
-    expect(routes).toHaveLength(9);
+    expect(routes).toHaveLength(10);
     const expected = routes.flatMap(path =>
       path === '/currency/:code' ? Object.keys(currencyMapping).map(code => `/currency/${code}`)
         : path === '/blog/:slug' ? blogPosts.map(post => `/blog/${post.slug}`) : [path]);
@@ -26,7 +28,8 @@ describe('texts', () => {
     expect(new Set(pages.map(page => page[key])).size).toBe(pages.length);
   });
 
-  test('lengths', () => {
+  test('lengths, for pages that search engines show', () => {
+    const pages = shown;
     // A post may keep its own title, whatever its length
     const long = pages.filter(({ title }) => title.length > 65 && !blogPosts.some(post => post.title === title));
     const odd  = pages.filter(({ title, description, path }) =>
@@ -52,6 +55,12 @@ describe('texts', () => {
     expect(metaFor('/no-such-page')).toEqual(metaFor('/'));
     expect(metaFor('/blog/no-such-post')).toEqual(metaFor('/'));
     expect(metaFor('/currency/%E0%A4%A').title).toBe('Currency not found | FX Ping');
+  });
+
+  test('only the owner’s dashboard is kept out of search results', () => {
+    expect(pages.filter(page => page.noindex || page.path === '/stats').map(({ path, listed, title }) => [path, listed, title]))
+      .toEqual([['/stats', false, 'Site stats | FX Ping']]);
+    expect(metaFor('/Stats/').noindex).toBe(true);
   });
 
   test('the keywords are the ones in index.html', () => {
@@ -114,6 +123,19 @@ describe('in the app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Swap currencies' }));
     expectPage('/currency/USD', { base: 'GBP' });
     expect(document.title).toBe('Pound sterling to US dollar (GBP/USD) rate and chart | FX Ping');
+  });
+
+  test('the dashboard asks search engines to stay away, and only the dashboard', async () => {
+    const robots = () => document.head.querySelectorAll('meta[name="robots"][content="noindex, nofollow"]').length;
+    document.head.insertAdjacentHTML('beforeend', '<meta name="robots" content="noindex, nofollow">');
+    window.history.pushState(null, '', '/stats');
+    render(<BrowserRouter><App /></BrowserRouter>);
+    await screen.findByLabelText('Password');
+    expectPage('/stats');
+    expect(robots()).toBe(1);
+    follow('Rates');
+    expectPage('/rates');
+    expect(robots()).toBe(0);
   });
 
   test('a page that arrives with its structured data does not get it twice', () => {

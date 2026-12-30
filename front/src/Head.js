@@ -8,7 +8,7 @@ const set = (selector, attribute, value) => document.head.querySelector(selector
 export default function Head() {
   const { pathname, state } = useLocation();
   useEffect(() => {
-    const { title, description, keywords, url, type, jsonLd } = metaFor(pathname, state);
+    const { title, description, keywords, url, type, jsonLd, noindex } = metaFor(pathname, state);
     document.title = title;
     set('meta[name="description"]', 'content', description);
     set('meta[name="keywords"]', 'content', keywords);
@@ -20,7 +20,14 @@ export default function Head() {
       set(`${tag}description"]`, 'content', description);
     });
 
-    // The page may have arrived with one
+    // The page may have arrived with either of these
+    document.head.querySelector('meta[name="robots"]')?.remove();
+    if (noindex) {
+      const robots = document.createElement('meta');
+      robots.name = 'robots';
+      robots.content = 'noindex, nofollow';
+      document.head.appendChild(robots);
+    }
     document.getElementById('page-ld')?.remove();
     if (jsonLd) {
       const script = document.createElement('script');

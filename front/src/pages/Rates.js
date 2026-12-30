@@ -4,13 +4,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import CurrencyDropdown from '../CurrencyDropdown';
 import { track } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
-import { buildExportRows, toCSV, toJSONRates } from '../exportData';
+import { buildExportRows, download, toCSV, toJSONRates } from '../exportData';
 import {
   EXCLUDED, crossRate, currencyName, formatAmount, formatDate, formatInputAmount, formatRate, matchesCurrency,
   minorUnits, priorityFirst, sortCodes, withMargin,
 } from '../fx';
 import { load, save } from '../storage';
 import { AmountInput, Band, BigLine, Field, Flag, LoadError, NumberInput } from '../ui';
+import { countTool } from '../usage';
 import { useRates } from '../useLoad';
 import { ExportMenu, RateFilter } from './RatesControls';
 import './Rates.css';
@@ -109,15 +110,6 @@ function Info({ children, sort, onSort, showMargin }) {
   );
 }
 
-function download(name, type, text) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type }));
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
 function Rates({ onBase }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [amount, setAmount] = useState(() => {
@@ -178,6 +170,7 @@ function Rates({ onBase }) {
     });
   }, [rates, base, num, marginPct, find, filterSide, filterRate, sort]);
 
+  const usedTable = () => countTool('table'); // that it was used, not what was typed or chosen
   const changeMargin = e => {
     let raw = e.target.value;
     if (!/^[0-9]*\.?[0-9]*$/.test(raw)) return;
@@ -185,6 +178,7 @@ function Rates({ onBase }) {
     if ((raw.split('.')[1] || '').length > 5) raw = String(Math.round(parseFloat(raw) * 100000) / 100000);
     if (parseFloat(raw) > 100) raw = '100';
     setMargin(raw);
+    usedTable();
   };
 
   const exportAs = format => {
@@ -203,18 +197,18 @@ function Rates({ onBase }) {
       <Band title="Exchange rates" big={<BigLine parts={num ? [`${formatInputAmount(num)} ${base}`, 'in', 'every', 'currency'] : ['Enter an amount']} />}>
         <div className="fields rates-fields">
           <Field id="amount" label="Amount" className="amount">
-            <AmountInput id="amount" value={amount} onChange={setAmount} dp={Math.max(3, minorUnits(base))} />
+            <AmountInput id="amount" value={amount} onChange={value => { setAmount(value); usedTable(); }} dp={Math.max(3, minorUnits(base))} />
           </Field>
           <Field id="base" label="Currency" className="pick">
             <CurrencyDropdown id="base" value={base} codes={rates ? priorityFirst(Object.keys(rates), BASE_PRIORITY) : ALL_CODES}
-              onChange={c => { setChosen(c); save('fxping_base', c); }} />
+              onChange={c => { setChosen(c); save('fxping_base', c); usedTable(); }} />
           </Field>
           <Field id="margin" label="Margin, %" className="rates-margin">
             <NumberInput id="margin" value={margin} onChange={changeMargin} />
           </Field>
           <Field id="find" label="Find a currency" className="find">
             <input id="find" className="input" type="search" autoComplete="off" placeholder="Name or code"
-              value={find} onChange={e => setFind(e.target.value)} />
+              value={find} onChange={e => { setFind(e.target.value); usedTable(); }} />
           </Field>
         </div>
       </Band>
@@ -227,7 +221,7 @@ function Rates({ onBase }) {
               {ready && `${rows.length} ${rows.length === 1 ? 'currency' : 'currencies'}`}
             </Info>
             <div className="rates-buttons">
-              <RateFilter side={filterSide} rate={filterRate} onSide={setFilterSide} onRate={setFilterRate} disabled={!ready} />
+              <RateFilter side={filterSide} rate={filterRate} onSide={setFilterSide} onRate={rate => { setFilterRate(rate); if (rate) countTool('filter'); }} disabled={!ready} />
               <ExportMenu onExport={format => { exportAs(format); track('export_rates', { format }); }} disabled={!rows.length} />
             </div>
           </div>
@@ -238,7 +232,7 @@ function Rates({ onBase }) {
 
         {rows.length > 0 && (
           <table className={`table rates-table${showMargin ? ' has-margin' : ''}`}>
-            <Headings sort={sort} onSort={setSort} showMargin={showMargin} />
+            <Headings sort={sort} onSort={next => { setSort(next); countTool('sort'); }} showMargin={showMargin} />
             <tbody>
               {rows.map(row => (
                 <tr key={row.code}>
