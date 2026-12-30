@@ -359,26 +359,24 @@ The gap between the middle and your rate is the margin, also called a markup. Ou
 
 ## Where the rate comes from
 
-Nobody sets one official mid-market rate for everyone. Currencies are traded in many places at once. A [2019 study](https://bis.org/publications/qr-201912/fx-trade-execution-complex-and-highly-fragmented) from the Bank for International Settlements counted more than 75 of them. So anyone who publishes a rate gathers prices and works out a middle. For example:
+Nobody sets one official mid-market rate for everyone. Currencies are traded in many places at once. A [2019 article](https://bis.org/publications/qr-201912/fx-trade-execution-complex-and-highly-fragmented) from the Bank for International Settlements put the number at more than 75, citing a 2018 count. So anyone who publishes a rate gathers prices and works out a middle. For example:
 
 - The Bank of England publishes the [average of buying and selling rates](https://www.bankofengland.co.uk/statistics/details/further-details-about-spot-exchange-rates-data) in London at around 4pm. It says these are not official rates.
-- The Bank of Canada collects mid-market quotes every minute from 8am to 4pm, drops the most extreme ones, and [averages the rest](https://www.bankofcanada.ca/rates/exchange/background-information-on-foreign-exchange-rates/).
+- The Bank of Canada collects mid-market quotes every minute from 8am to 4pm Eastern Time, drops the most extreme ones, and [averages the rest](https://www.bankofcanada.ca/rates/exchange/background-information-on-foreign-exchange-rates/).
 
 ## Why two websites show different rates
 
 They may use different sources, or prices from different times. A small difference like that is normal, and it isn't a fee.
 
-Our rate comes from ExchangeRate-API, which [blends more than 30 sources](https://www.exchangerate-api.com/product/our-exchange-rate-data), including central banks, into one middle rate. We update it once a day, so it won't exactly match a rate you look up elsewhere at another time.
+Our rate normally comes from ExchangeRate-API, which [blends more than 30 sources](https://www.exchangerate-api.com/product/our-exchange-rate-data), including central banks, into one middle rate. We update it once a day, so it won't exactly match a rate you look up elsewhere at another time.
 
 Google says it [can't guarantee](https://www.google.com/intl/en/googlefinance/disclaimer/) that the exchange rates it shows are accurate, and tells you to confirm the rate before you exchange money. That is good advice for any website, including ours.
 
 ## Why your rate is different
 
-A published middle rate is for reference. It isn't an offer to exchange your money. When you do exchange money, your bank uses a rate of its own.
+A published middle rate is for reference, not an offer to exchange your money. When you do exchange money, your bank uses a rate of its own.
 
-Canada's consumer agency explains that this rate usually [includes a markup](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html), which is the gap between the middle rate and yours. Banks often show you only the final rate, so you have to look up the middle one to see the gap.
-
-Charging for the service is normal. What helps is knowing how much you are paying.
+Canada's consumer agency explains that this rate usually [includes a markup](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html), which is the gap between the middle rate and yours. Banks there often show you only the final rate, so you have to look up the middle one to see the gap.
 
 ## Which rate should you compare with?
 
