@@ -23,7 +23,6 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Frontend tests for formatting, conversion, margin, Fee Checker and sorting, and for each page with a mocked API
 
 ### Changed
-- The FX margin guide is rewritten with sources, an animated comparison of two offers and a margin slider. An updated guide shows when it changed
 - The site no longer calls its rates live, as they are updated once a day, and the Fee Checker's result says which day its rate is from
 - Charts cover 153 currencies instead of 31, with daily rates from Frankfurter's blend of official sources, and say so when they are more than 5% from today's rate
 - Zimbabwe Gold (ZWG) is left out of the converter, rates table, exports and Fee Checker while our rates source has it wrong; its page uses the charted rate
@@ -45,6 +44,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Improved database error handling and connection management
 - Date parameters are validated and return a clear 400 message when not a valid YYYY-MM-DD date
 - Wise banners are labelled as partner links, and the About page explains them and no longer says "no ads"
+- The FX margin guide is rewritten with sources, an animated comparison of two offers and a margin slider. An updated guide shows when it changed
 
 ### Removed
 - PDF export on the rates page, and the libraries it used

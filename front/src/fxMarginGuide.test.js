@@ -14,7 +14,7 @@ const post = getPost(SLUG);
 const STEPS = [
   'You have 1,000 GBP to spend, fees included. At a mid-market rate of 1.2000, that is worth 1,200.00 EUR.',
   'Offer A has no fee. Offer B takes 10 GBP, worth 12.00 EUR.',
-  'Offer A’s rate is 1.1520, a 4% margin, so 48.00 EUR goes. Offer B’s is 1.1940, a 0.5% margin, so 5.94 EUR goes.',
+  'Offer A’s rate is 1.1520, a 4% margin, so you lose 48.00 EUR. Offer B’s is 1.1940, a 0.5% margin, so you lose 5.94 EUR.',
   'Offer A said “no fee”, but offer B delivers 30.06 EUR more.',
 ];
 

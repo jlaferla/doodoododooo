@@ -109,7 +109,7 @@
   .route strong { flex: 1 0 calc(100% - 38px); } /* beside the icon, with the costs below */
   .route li + li::before { top: -26px; left: 50%; transform: translateX(-50%) rotate(135deg); }
 }
-@media (max-width: 540px) { /* one above the other, and low enough to see both with the caption */
+@media (max-width: 620px) { /* one above the other, and low enough to see both with the caption */
   .offers { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
   .offer { padding: 8px 14px 10px; }
   .offer-label { margin-top: 2px; }

@@ -30,7 +30,7 @@ const STEPS = [
   { name: 'The fee', ms: 5500,
     text: <>Offer A has no fee. Offer B takes {B.fee} {from}, worth {strong(B.feeCost)}.</> },
   { name: 'The margin', ms: 8000,
-    text: <>Offer A’s rate is {formatRate(A.rate)}, a {A.margin}% margin, so {strong(A.marginCost)} goes. Offer B’s is {formatRate(B.rate)}, a {B.margin}% margin, so {strong(B.marginCost)} goes.</> },
+    text: <>Offer A’s rate is {formatRate(A.rate)}, a {A.margin}% margin, so you lose {strong(A.marginCost)}. Offer B’s is {formatRate(B.rate)}, a {B.margin}% margin, so you lose {strong(B.marginCost)}.</> },
   { name: 'What arrives', ms: 1000,
     text: <>Offer A said “no fee”, but offer B delivers {strong(more)} more.</> },
 ];

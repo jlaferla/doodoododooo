@@ -401,7 +401,7 @@ Next time you need to convert money, look up the mid-market rate first on FX Pin
     content: `
 FX margin is the gap between the mid-market rate and the rate you are given, as a percentage. It costs you money because less arrives at the other end, even when a transfer has "no fee". At a 4% margin, you lose 40 GBP of every 1,000 GBP you exchange.
 
-The [mid-market rate](/blog/what-is-the-mid-market-rate) is the real rate, before anyone adds a margin. You may also see the margin called a markup or a spread.
+The [mid-market rate](/blog/what-is-the-mid-market-rate) is the rate before anyone adds a margin. You may also see the margin called a markup or a spread.
 
 ## Same money, two offers
 
@@ -418,7 +418,7 @@ The margin often isn't listed as a cost. Canada's consumer agency found that ban
 ## How to work it out
 
 1. Find the mid-market rate on our [converter](/). It is updated once a day.
-2. Find the rate you were offered that day, the same way round. For pounds to euros, both should say how many euros you get for 1 GBP.
+2. Find the rate you were offered that day, the same way round. For pounds to euros, both should say how many euros you get for 1 GBP. If yours says how many pounds you pay for 1 EUR, divide 1 by it.
 3. Take the offered rate away from the mid-market rate. Divide the answer by the mid-market rate, then multiply by 100.
 
 For offer A, that is:
@@ -437,10 +437,10 @@ The bigger the transfer, the more a margin costs. A 2% margin is 20 GBP on 1,000
 
 ## What do banks charge?
 
-It varies by bank, by currency and over time. We found two good sources, both about Canada:
+It varies by bank, by currency and over time. Here are two sources, both about Canada:
 
 - Its consumer agency says bank markups are [typically about 1% to 4%](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html).
-- A 2026 [Bank of Canada staff paper](https://www.bankofcanada.ca/wp-content/uploads/2026/10/sap2026-49.pdf) looked at payments by businesses. At the banks it studied, the margin made up over 75% of the cost, far more than the fees.
+- A 2026 [Bank of Canada staff paper](https://www.bankofcanada.ca/wp-content/uploads/2026/10/sap2026-49.pdf) looked at quotes for business payments, mostly from 2021 to 2024. The margin made up over 75% of the cost, far more than the fees.
 
 Your bank may be different, so check your own rate.
 
