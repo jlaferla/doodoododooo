@@ -41,6 +41,8 @@
   --bad: #b42318;
   --scale-1: #0b6b46;
   --scale-2: #1d4ed8;
+  --scale-3: #d97706;
+  --scale-4: #dc2626;
   --chart-line: #1d4ed8;
   --chart-fill: #fff3c4;
 }
@@ -213,7 +215,7 @@ img.flag { box-shadow: 0 0 0 1px rgba(127, 127, 127, .55); }
 .tabs a[aria-current] { background: var(--band-text); color: var(--band); }
 .prose { max-width: 70ch; display: flex; flex-direction: column; gap: 14px; overflow-wrap: anywhere; }
 .prose h2:not(:first-child) { margin-top: 22px; }
-.prose p, .prose li { color: var(--text-2); }
+.prose > p, .prose li { color: var(--text-2); }
 .prose strong { color: var(--text); }
 .prose ul { padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; }
 

@@ -3,10 +3,13 @@ import React, { useEffect } from 'react';
 import { Link, useParams, Navigate } from 'react-router-dom';
 import { blogPosts, getPost } from '../blogPosts';
 import { formatDate } from '../fx';
+import { VISUALS } from '../GuideVisuals';
 import { Band } from '../ui';
 import './Blog.css';
 
-// Simple markdown-lite renderer: ## headings, **bold**, bullet lists, blank lines → paragraphs
+// Simple markdown-lite renderer: ## headings, **bold**, bullet lists, [[pictures]], blank lines → paragraphs
+const visualIn = line => line.match(/^\[\[([a-z-]+)\]\]$/)?.[1];
+
 function renderContent(text) {
   const lines = text.trim().split('\n');
   const elements = [];
@@ -23,6 +26,14 @@ function renderContent(text) {
       elements.push(
         <h2 key={keyIdx++}>{line.slice(3)}</h2>
       );
+      i++;
+      continue;
+    }
+
+    // A picture from GuideVisuals.js, on a line of its own
+    if (visualIn(line)) {
+      const Visual = VISUALS[visualIn(line)];
+      if (Visual) elements.push(<Visual key={keyIdx++} />);
       i++;
       continue;
     }
@@ -50,6 +61,7 @@ function renderContent(text) {
       i < lines.length &&
       lines[i].trim() &&
       !lines[i].trim().startsWith('## ') &&
+      !visualIn(lines[i].trim()) &&
       !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('* ')
     ) {

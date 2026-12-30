@@ -104,11 +104,11 @@ Whatever you're converting, check today's live rates at [fxping.co](https://fxpi
     title: "How to check what your bank charged on a transfer abroad",
     subtitle: "Two amounts and a date show what the exchange rate cost you",
     date: "2026-12-30",
-    readTime: "5 min read",
+    readTime: "4 min read",
     category: "FX Explained",
     excerpt: "Work out the FX spread and fees on a bank transfer that has already gone through, with a worked example.",
     content: `
-To check the FX spread your bank charged on a completed transfer, divide the amount that arrived by the amount you sent. That is the rate you got. Then compare it with the [mid-market rate](/blog/what-is-the-mid-market-rate) for the day the bank set your rate, which is the real rate before anyone adds a margin. The gap between the two is the spread. Our [Fee Checker](/fee-checker) does this sum for you. Then add any separate fees.
+To check the FX spread your bank charged on a completed transfer, divide the amount that arrived by the amount you sent. That is the rate you got. Then compare it with the [mid-market rate](/blog/what-is-the-mid-market-rate) for the day the bank set your rate, which is the real rate before anyone adds a margin. The gap between the two is the spread. Our [Fee Checker](/fee-checker) does this sum for you, and adds any separate fees you enter.
 
 ## What you need
 
@@ -125,6 +125,8 @@ In the US, you should generally be shown the exchange rate, the total cost and t
 
 Most transfers carry a cost somewhere, and it can come in several parts:
 
+[[money-route]]
+
 - **Rate markup.** This is the gap between the mid-market rate and the rate you got, also called the spread or margin. Canada's consumer agency found that banks there show customers the rate, but [not the markup as a separate cost](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html).
 - **Sending fee.** Your own bank's charge for making the transfer.
 - **Fees along the way.** Another firm that handles the payment, often called an intermediary or correspondent bank, [may take a fee out of the money](https://www.consumerfinance.gov/ask-cfpb/i-sent-money-to-someone-in-a-foreign-country-but-the-amount-received-was-less-than-what-i-sent-what-can-i-do-en-1745/).
@@ -134,53 +136,23 @@ Some banks let you choose who pays these fees, using [three codes](https://uob.c
 
 ## A worked example
 
-This example is made up, including the exchange rate. It isn't a real bank's price.
+You send 2,000 GBP to an account in euros, your bank adds a 15 GBP fee on top, and 2,262 EUR arrives. Here is that transfer in our [Fee Checker](/fee-checker), with made-up numbers and a made-up exchange rate.
 
-You send 2,000 GBP to an account in euros. Your bank adds a 15 GBP fee on top. The account receives 2,262 EUR. We'll say the mid-market rate that day was 1.1600.
+[[fee-demo]]
 
-Open the [Fee Checker](/fee-checker) and fill in:
-
-- **You sent:** 2,000. Leave out the 15 GBP fee.
-- **Currency sent:** GBP.
-- **They received:** 2,262.
-- **Currency received:** EUR.
-- **Rate from:** the date your bank set the rate. The box starts on today, so change it.
-
-The Fee Checker fills in the mid-market rate for that date. At our example rate, it would show:
-
-- **Hidden fee:** 58.00 EUR
-- **Under that amount:** 2.50%. Typical retail (≈ 50.00 GBP)
-- **Rate you got:** 1.1310
-- **Should have been:** 2,320.00 EUR
-
-You can check that by hand. At 1.1600, 2,000 GBP is worth 2,320 EUR. Only 2,262 EUR arrived, so 58 EUR is missing. Divide 58 by 2,320 and you get 2.5%.
-
-## Add the separate fees
-
-The Fee Checker only sees the two amounts, so add fees charged on top yourself. Here that is 50 GBP in the rate plus the 15 GBP fee: **65 GBP in total**. You paid 2,015 GBP altogether, so the full cost was about 3.2%.
-
-If your bank took its fee out of the 2,000 GBP instead, still enter 2,000. The result then includes that fee, so don't add it again.
-
-## When the rate looks worse than it was
-
-Now say another bank took 20 EUR along the way, so only 2,242 EUR arrived. The Fee Checker would show 78.00 EUR, or 3.36%, and call it "Above average". Your bank's rate was the same as before. The extra 20 EUR was a fee, not a worse rate.
-
-If you know about a deduction like this, add it back to **They received** to see the rate on its own. Then count it with the other fees.
+If your bank took its fee out of the 2,000 GBP instead, leave **Other fees paid** empty, because the hidden fee already includes it. If another bank takes money along the way, less arrives, so the rate looks worse than it was.
 
 ## Is that a lot?
 
-These are the labels the Fee Checker uses. They are our own rule of thumb, not an official scale:
+These are the labels the Fee Checker uses. They are our own rule of thumb, not an official scale.
 
-- **Under 1%:** Excellent
-- **1% to just under 3%:** Typical retail
-- **3% to just under 5%:** Above average
-- **5% or more:** Expensive
+[[fee-bands]]
 
 Look at the money too. A 2.5% markup is 50 GBP on 2,000 GBP, but 500 GBP on 20,000 GBP.
 
 ## Why the answer is approximate
 
-We store one rate per day, starting on 8 March 2026, so we can't check transfers from before then. Rates move during the day, and your bank set yours at one moment. A gap of a few tenths of a percent may just be that movement.
+We store one rate per day. Rates move during the day, and your bank set yours at one moment. A gap of a few tenths of a percent may just be that movement.
 
 The date matters as well. If you aren't sure when your bank set the rate, try the days on either side and see how much the answer changes.
 

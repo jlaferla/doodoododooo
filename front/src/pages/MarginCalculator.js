@@ -5,12 +5,12 @@ import CurrencyDropdown from '../CurrencyDropdown';
 import { track, useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import {
-  EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, describeFee, feeBand, formatAmount, formatDate, formatRate,
-  minorUnits, priorityFirst, totalCost,
+  EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, feeBand, formatAmount, formatDate, formatRate,
+  minorUnits, priorityFirst,
 } from '../fx';
-import { AmountInput, Band, BigLine, Field, LoadError, PartnerNote, SwapButton, WiseBanner } from '../ui';
+import { FeeFields, HiddenFee, Row } from '../FeeResult';
+import { AmountInput, Band, BigLine, LoadError, PartnerNote, SwapButton, WiseBanner } from '../ui';
 import { getRates, useLoad } from '../useLoad';
-import './MarginCalculator.css';
 
 const PRIORITY    = ['USD','EUR','GBP','AUD','CAD','ZAR','CHF','JPY','CNY','INR','AED','SGD','HKD','NZD'];
 const ALL_CODES   = priorityFirst(Object.keys(currencyMapping).filter(c => !EXCLUDED.includes(c)), PRIORITY);
@@ -19,51 +19,12 @@ const WISE_LINK   = 'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:110
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
-const Row = ({ label, note, children }) => (
-  <div className="fee-row"><dt>{label}</dt><dd>{children}</dd>{note && <dd className="fee-share">{note}</dd>}</div>
-);
-
-// What the transfer cost altogether, once the visitor has added a fee
-function Total({ cost, otherFees, from }) {
-  const { rateCost, total, paid, pct } = cost;
-  const money = value => <span className="nowrap">{formatAmount(Math.abs(value), from)} {from}</span>;
-  return (
-    <dl className="fee-total">
-      {rateCost < 0 && <Row label="Gained on the rate">{money(rateCost)}</Row>}
-      <Row label="Other fees">{money(otherFees)}</Row>
-      <Row label={total < 0 ? 'Total in your favour' : 'Total cost'} note={<>{Math.abs(pct).toFixed(2)}% of the {money(paid)} you paid</>}>
-        <strong>{money(total)}</strong>
-      </Row>
-    </dl>
-  );
-}
-
-function Result({ result, sent, received, otherFees, from, to }) {
-  const { marginPct, costSent } = result;
-  const { heading, verdict, amount, isCost } = describeFee(result, to);
-  const amountT  = `${formatAmount(amount, to)} ${to}`;
-  const cost     = totalCost(result, { sent, otherFees, from, to });
-  const position = Math.min(Math.max(marginPct, 0), 10) * 10; // 0–10% fills the scale
-
+function Result({ result, received, to, ...rest }) {
   return (
     <div className="fee">
-      <section className="fee-main" aria-live="polite">
-        <h2>{heading}</h2>
-        <p className={`fee-big ${marginPct < 1 ? 'is-good' : 'is-bad'}`} style={{ '--len': amountT.length }}>{amountT}</p>
-        <p className="fee-verdict">
-          {verdict}
-          {isCost && <>{' '}<span className="muted">(≈ {formatAmount(costSent, from)} {from})</span></>}
-        </p>
-        <div className="scale" role="img" aria-label={`Fee scale from 0 to 10%: ${verdict}`}>
-          <span /><span /><span /><span />
-          <i style={{ left: `${position}%` }} />
-        </div>
-        <div className="scale-ticks" aria-hidden="true">
-          <span>0%</span><span>1%</span><span>3%</span><span>5%</span><span>10%+</span>
-        </div>
-        {cost && <Total cost={cost} otherFees={otherFees} from={from} />}
+      <HiddenFee live {...{ result, to, ...rest }}>
         <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" />
-      </section>
+      </HiddenFee>
 
       <section className="card fee-card">
         <h2>The breakdown</h2>
@@ -127,38 +88,21 @@ export default function MarginCalculator() {
   return (
     <>
       <Band title="Fee checker" big={<BigLine parts={['What', 'did', 'that', 'transfer', 'really', 'cost?']} />}>
-        <div className="fields fee-fields">
-          <Field id="sent" label="You sent" className="amount">
-            <AmountInput id="sent" value={sendAmount} onChange={setSendAmount} dp={minorUnits(sendCurrency)} />
-          </Field>
-          <Field id="sent-currency" label="Currency sent" className="pick">
-            <CurrencyDropdown id="sent-currency" value={sendCurrency} onChange={changeSend} codes={codes} />
-          </Field>
-          <SwapButton onClick={swap} />
-          <span className="row-break" />
-          <Field id="received" label="They received" className="amount">
-            <AmountInput id="received" value={recvAmount} onChange={setRecvAmount} dp={minorUnits(recvCurrency)} />
-          </Field>
-          <Field id="received-currency" label="Currency received" className="pick pick-long">
-            <CurrencyDropdown id="received-currency" value={recvCurrency} onChange={changeRecv} codes={codes} />
-          </Field>
-          <Field id="rate-date" label="Rate from" className="day">
-            <input id="rate-date" className="input" type="date" value={date} min={HISTORY_MIN} max={today}
-              onChange={e => setDate(e.target.value)} />
-          </Field>
-        </div>
-        {date !== today && (
-          <p className="band-note fee-past">
-            Using the mid-market rate from {dayText}.
-            <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
-          </p>
-        )}
-        <div className="fee-other">
-          <Field id="other-fees" label="Other fees paid" className="amount">
-            <AmountInput id="other-fees" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} aria-describedby="other-fees-hint" />
-          </Field>
-          <p id="other-fees-hint">Optional, in {sendCurrency}. Only fees on top of the amount you sent.</p>
-        </div>
+        <FeeFields code={sendCurrency}
+          sent={<AmountInput id="sent" value={sendAmount} onChange={setSendAmount} dp={minorUnits(sendCurrency)} />}
+          sentCurrency={<CurrencyDropdown id="sent-currency" value={sendCurrency} onChange={changeSend} codes={codes} />}
+          swap={<SwapButton onClick={swap} />}
+          received={<AmountInput id="received" value={recvAmount} onChange={setRecvAmount} dp={minorUnits(recvCurrency)} />}
+          receivedCurrency={<CurrencyDropdown id="received-currency" value={recvCurrency} onChange={changeRecv} codes={codes} />}
+          date={<input id="rate-date" className="input" type="date" value={date} min={HISTORY_MIN} max={today}
+            onChange={e => setDate(e.target.value)} />}
+          note={date !== today && (
+            <p className="band-note fee-past">
+              Using the mid-market rate from {dayText}.
+              <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
+            </p>
+          )}
+          otherFees={<AmountInput id="other-fees" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} aria-describedby="other-fees-hint" />} />
       </Band>
 
       <main className="page">

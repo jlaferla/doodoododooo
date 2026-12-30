@@ -15,6 +15,12 @@ const search = (codes, text) => {
   return q ? [...found.filter(starts), ...found.filter(c => !starts(c))] : found;
 };
 
+export const Chevron = () => (
+  <svg className="cdd-chevron" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" fill="none">
+    <path d="M1.5 1.5 6 6l4.5-4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+  </svg>
+);
+
 export default function CurrencyDropdown({
   id,        // the label is expected to be `${id}-label`
   value,
@@ -90,9 +96,7 @@ export default function CurrencyDropdown({
         onClick={() => (open ? close() : show())} onKeyDown={onTriggerKey}>
         <Flag countryCode={currencyMapping[value]?.countryCode} />
         <span className="cdd-code">{value || '-'}</span>
-        <svg className="cdd-chevron" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8" fill="none">
-          <path d="M1.5 1.5 6 6l4.5-4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-        </svg>
+        <Chevron />
       </button>
 
       {open && (
