@@ -386,6 +386,7 @@ describe('fee checker', () => {
     // An empty date uses the newest rates, which come with their own
     type('Rate from', '');
     await waitFor(() => expect(line()).toBe('Based on one rate for 29 Dec 2026, so small fees are approximate.'));
+    expect(screen.getByText(/Using the mid-market rate from 29 Dec 2026/)).toBeInTheDocument();
   });
 
   test('a past date without rates', async () => {

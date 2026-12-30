@@ -77,7 +77,8 @@ export default function MarginCalculator() {
   const transferFee = parseFloat(feeAmount);
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
-  const dayText  = date ? formatDate(date) : 'today';
+  const rateDay  = formatDate(date || data?.time_last_update_utc); // with the date box empty, the newest rates' own date
+  const dayText  = rateDay || 'today';
 
   // Rounding can leave a tiny negative fee, which the result shows as no fee
   const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
@@ -114,7 +115,7 @@ export default function MarginCalculator() {
         {status === 'ready' && (missing
           ? <p className="status" role="status">We don’t have a rate for {currencyName(missing)} on this date. Please choose another currency or date.</p>
           : result
-            ? <Result result={result} rateDay={formatDate(date || data.time_last_update_utc)} sent={sent} received={received} transferFee={transferFee} from={sendCurrency} to={recvCurrency} />
+            ? <Result result={result} rateDay={rateDay} sent={sent} received={received} transferFee={transferFee} from={sendCurrency} to={recvCurrency} />
             : <p className="status">Enter both amounts to see the fee.</p>)}
 
         <p className="fee-info muted">
