@@ -169,11 +169,12 @@ const isDay = text => {
 // Frankfurter's rows as points to draw: usable ones from `start` to `end` only, oldest first, one a day
 export function historyPoints(rows, { from, to, start, end }) {
   if (!Array.isArray(rows)) throw new Error('No history in the reply');
-  const good = rows.filter(r => r?.quote === to && isDay(r.date) && r.date >= start && r.date <= end && isNumber(r.rate) && r.rate > 0);
+  const good = rows.filter(r => r?.quote === to && isDay(r.date) && isNumber(r.rate) && r.rate > 0);
   if (rows.length && !good.length) throw new Error('No usable history in the reply');
   const byDay = new Map(good.map(({ date, rate }) => [date, { date, rate }]));
+  // When `start` has no rate, the reply also has the last one before it
   return [...byDay.values()]
-    .filter(p => [from, to].every(c => p.date >= (HISTORY_FROM[c] || '')))
+    .filter(p => p.date >= start && p.date <= end && [from, to].every(c => p.date >= (HISTORY_FROM[c] || '')))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 

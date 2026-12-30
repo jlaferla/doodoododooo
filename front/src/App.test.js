@@ -444,7 +444,7 @@ describe('charts', () => {
   });
 
   test('nothing for the pair is not an error, a busy source is', async () => {
-    for (const none of [() => reply([]), () => reply({ message: 'unknown' }, 422)]) {
+    for (const none of [() => reply([]), () => reply(rows('GBP', { [day(95)]: 0.8 })), () => reply({ message: 'unknown' }, 422)]) {
       answers.chart = none;
       const page = open('/currency/GBP');
       expect(await screen.findByText(/There are no past rates for USD to GBP/)).toBeInTheDocument();

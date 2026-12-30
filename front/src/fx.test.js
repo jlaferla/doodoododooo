@@ -191,6 +191,12 @@ describe('historyPoints', () => {
     expect(points(dates.map(date => row(date, 0.8))).map(p => p.date)).toEqual(['2025-12-30', '2026-12-30']);
   });
 
+  test('a last rate from before the period is dropped, and is no error by itself', () => {
+    const before = row('2025-12-26', 0.7);
+    expect(points([before, row('2026-01-02', 0.8), row('2026-01-05', 0.81)]).map(p => p.date)).toEqual(['2026-01-02', '2026-01-05']);
+    expect(points([before])).toEqual([]);
+  });
+
   test('sorts, keeps one point a day, weekends too, and drops unusable rows', () => {
     // 5 and 6 December 2026 are a weekend
     const rows = [
