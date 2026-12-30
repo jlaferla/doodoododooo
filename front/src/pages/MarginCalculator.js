@@ -143,8 +143,8 @@ export default function MarginCalculator() {
 
         <p className="fee-info muted">
           <strong>What is an FX fee?</strong> Banks and money transfer providers rarely exchange currency at the
-          mid-market rate. They apply a hidden markup — the margin — which is how they profit on every transaction.
-          A fee under 1% is excellent; 1–3% is typical retail; above 5% is expensive.
+          mid-market rate. They apply a hidden markup - the margin - which is how they profit on every transaction.
+          A fee under 1% is excellent; 1-3% is typical retail; above 5% is expensive.
           This tool uses live mid-market rates to reveal the true cost buried in your quote.
         </p>
         <p className="fee-guide">

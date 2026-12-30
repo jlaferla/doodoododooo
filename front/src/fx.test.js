@@ -21,7 +21,7 @@ describe('formatRate', () => {
     [0.00000049, '<0.000001'],        // would round to zero
     [7.1e-9, '<0.000001'],
     [0, '0.0000'],
-    [null, '—'], [undefined, '—'], [NaN, '—'], [Infinity, '—'],
+    [null, '-'], [undefined, '-'], [NaN, '-'], [Infinity, '-'],
   ])('%p shows as %p', (rate, text) => expect(formatRate(rate)).toBe(text));
 });
 
@@ -41,7 +41,7 @@ test('amounts use the minor unit of their currency', () => {
   expect(formatAmount(1234.567, 'JPY')).toBe('1,235');
   expect(formatAmount(1234.5678, 'KWD')).toBe('1,234.568');
   expect(formatAmount(1.23456, 'CLF')).toBe('1.2346');
-  expect(formatAmount(null, 'USD')).toBe('—');
+  expect(formatAmount(null, 'USD')).toBe('-');
 });
 
 test('dates are shown in UTC', () => {

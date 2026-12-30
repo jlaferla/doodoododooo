@@ -28,6 +28,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Rates below 0.01 show 6 decimals, on screen and in exports; a rate is never shown as zero unless it is zero
 - Amounts on screen use each currency's own number of decimals
 - The currency picker works fully by keyboard and also finds euro countries by name
+- All text on the site, including page titles, posts, missing values and news headlines, uses plain hyphens instead of long dashes
 - Long amounts stay fully visible in every amount field, on any screen width
 - Charts say when past rates start late, have ended or are missing
 - Rates page: one row with a Filter and an Export button above the table

@@ -24,7 +24,7 @@ const isNumber = v => typeof v === 'number' && Number.isFinite(v);
 
 // 4 decimals from 0.01 up, 6 below; a rate too small for 6 decimals is never shown as zero
 export function formatRate(rate) {
-  if (!isNumber(rate)) return '—';
+  if (!isNumber(rate)) return '-';
   if (rate >= 0.01 || rate === 0) return fixed(rate, 4);
   return rate < 0.0000005 ? '<0.000001' : fixed(rate, 6);
 }
@@ -36,7 +36,7 @@ export function plainRate(rate) {
   return rate.toFixed(Math.min(100, 2 - Math.floor(Math.log10(rate))));
 }
 
-export const formatAmount = (value, code) => (isNumber(value) ? fixed(value, minorUnits(code)) : '—');
+export const formatAmount = (value, code) => (isNumber(value) ? fixed(value, minorUnits(code)) : '-');
 
 // An amount as the visitor typed it, without padding zeros
 export const formatInputAmount = value => value.toLocaleString(LOCALE, { maximumFractionDigits: 4 });
@@ -47,6 +47,9 @@ export const formatDate = value => {
     ? ''
     : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 };
+
+// Other people's headlines, with the same plain hyphens as our own text. An unspaced long dash gets spaces.
+export const plainDashes = text => text?.replace(/\s*\u2014\s*/g, ' - ').replace(/\u2013/g, '-').trim();
 
 // ── Amount fields ───────────────────────────────────────────────────────────
 export const MAX_DIGITS = 12;

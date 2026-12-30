@@ -122,7 +122,7 @@ export default function Converter({ onBase }) {
                 <tbody>
                   {POPULAR.filter(c => c !== from && c !== to).slice(0, 6).map(c => {
                     const each = num ? crossRate(rates, from, c) : null;
-                    const text = each === null ? '—' : formatAmount(num * each, c);
+                    const text = each === null ? '-' : formatAmount(num * each, c);
                     return (
                       <tr key={c}>
                         <th scope="row">{c}</th>

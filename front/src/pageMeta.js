@@ -16,11 +16,11 @@ export const KEYWORDS = 'currency converter, live exchange rates, FX margin calc
 // The first option that is short enough, or else the last
 const fit = (max, options) => options.find(text => text.length <= max) || options[options.length - 1];
 
-const shorten = text => (text.length <= MAX_DESCRIPTION ? text : `${text.slice(0, MAX_DESCRIPTION - 1).replace(/[\s,;:.–—-]*\s\S*$/, '')}…`);
+const shorten = text => (text.length <= MAX_DESCRIPTION ? text : `${text.slice(0, MAX_DESCRIPTION - 1).replace(/[\s,;:.-]*\s\S*$/, '')}…`);
 
 // ── Pages with a fixed address ──────────────────────────────────────────────
 const FEE_CHECKER = {
-  title: 'FX Fee Checker — Hidden Exchange Rate Fee Calculator | FX Ping',
+  title: 'FX Fee Checker - Hidden Exchange Rate Fee Calculator | FX Ping',
   description: 'Check the hidden fee in an exchange rate. Enter what you sent and what arrived to see the markup against the mid-market rate, today or on a past date.',
   keywords:
     'FX Fee Checker, Hidden FX Fee Calculator, Hidden Exchange Fee Calculator, Exchange Rate Fee Checker, ' +
@@ -49,7 +49,7 @@ const FEE_CHECKER = {
 
 const FIXED = {
   '/': {
-    title: 'FX Ping — Free Currency Converter | Live Exchange Rates',
+    title: 'FX Ping - Free Currency Converter | Live Exchange Rates',
     description: 'Free currency converter for 150+ currencies. See the mid-market rate, updated once a day, add a margin and compare the result across currencies.',
   },
   '/rates': {
