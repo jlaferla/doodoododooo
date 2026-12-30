@@ -347,15 +347,15 @@ describe('events', () => {
   test('partner_click, without touching the links', async () => {
     await visit('/fee-checker');
     type('They received', '768');
-    const [banner, button] = document.querySelectorAll('a[href*="prf.hn"]');
+    const [button, banner] = document.querySelectorAll('a[href*="prf.hn"]');
     // fireEvent returns false when something has called preventDefault
-    expect(fireEvent.click(banner)).toBe(true);
     expect(fireEvent.click(button)).toBe(true);
+    expect(fireEvent.click(banner)).toBe(true);
     await follow('Convert');
     type('Add a margin, %', '2');
     expect(fireEvent.click(document.querySelector('a[href*="prf.hn"]'))).toBe(true);
     expect(events('partner_click')).toEqual([
-      { placement: 'fee_checker_banner' }, { placement: 'fee_checker_button' }, { placement: 'converter' },
+      { placement: 'fee_checker_button' }, { placement: 'fee_checker_banner' }, { placement: 'converter' },
     ]);
   });
 

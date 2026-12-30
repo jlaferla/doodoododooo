@@ -24,7 +24,6 @@ function Result({ result, received, to, rateDay, ...rest }) {
     <div className="fee">
       <HiddenFee live {...{ result, to, ...rest }}>
         <p className="fee-day">Based on one rate for {rateDay || 'the day'}, so small fees are approximate.</p>
-        <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" />
       </HiddenFee>
 
       <section className="card fee-card">
@@ -38,6 +37,7 @@ function Result({ result, received, to, rateDay, ...rest }) {
         <div>
           <a className="btn" href={WISE_LINK} rel="sponsored noopener noreferrer" target="_blank"
             onClick={() => track('partner_click', { placement: 'fee_checker_button' })}>Compare with Wise</a>
+          <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" labelled />
           <PartnerNote />
         </div>
       </section>

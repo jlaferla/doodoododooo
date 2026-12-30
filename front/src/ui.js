@@ -106,14 +106,21 @@ export const Flag = ({ countryCode, className = '' }) => (countryCode ? (
 
 export const PartnerNote = () => <p className="partner-note">Partner link. We may earn a commission.</p>;
 
-export const WiseBanner = ({ href, alt, placement }) => (
-  <div className="wise">
-    <a href={href} rel="sponsored noopener noreferrer" target="_blank" onClick={() => track('partner_click', { placement })}>
-      <img src="https://wise-creative.prf.hn/source/camref:1011l5EJVV/creativeref:1101l102638" width="1456" height="180" alt={alt} />
-    </a>
-    <PartnerNote />
-  </div>
-);
+// When the picture can't load, as with an ad blocker, nothing is shown: no gap and no label on its own.
+// `labelled` is for a place that already has the partner note.
+export function WiseBanner({ href, alt, placement, labelled = false }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <div className="wise">
+      <a href={href} rel="sponsored noopener noreferrer" target="_blank" onClick={() => track('partner_click', { placement })}>
+        <img src="https://wise-creative.prf.hn/source/camref:1011l5EJVV/creativeref:1101l102638" width="1456" height="180" alt={alt}
+          onError={() => setFailed(true)} />
+      </a>
+      {!labelled && <PartnerNote />}
+    </div>
+  );
+}
 
 // About, Privacy and Terms
 export const LegalPage = ({ title, updated, children }) => {

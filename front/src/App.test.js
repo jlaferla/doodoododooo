@@ -53,6 +53,10 @@ describe('converter', () => {
     expect(screen.getByAltText('Wise - mid-market exchange rate and fair fees').closest('a')).toHaveAttribute('href',
       'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:1101l102638/pubref:homepage-converter');
     expect(screen.getByText('Partner link. We may earn a commission.')).toBeInTheDocument();
+    // No picture, as with an ad blocker: no gap and no label on its own
+    fireEvent.error(screen.getByAltText('Wise - mid-market exchange rate and fair fees'));
+    expect(document.querySelector('.wise')).toBe(null);
+    expect(screen.queryByText(/Partner link/)).not.toBeInTheDocument();
   });
 
   test('a tiny rate is not shown as zero', async () => {
@@ -304,6 +308,12 @@ describe('fee checker', () => {
     expect(links).toHaveLength(2);
     links.forEach(a => expect(a).toHaveAttribute('href',
       'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:1101l102638/pubref:fee-checker'));
+    // One label for both links, in the breakdown, and it stays for the button when the banner can't load
+    const label = () => screen.getByText('Partner link. We may earn a commission.');
+    expect(document.querySelector('.fee-card')).toContainElement(label());
+    fireEvent.error(screen.getByAltText('Wise'));
+    expect(document.querySelector('.wise')).toBe(null);
+    expect(label().previousElementSibling).toHaveTextContent('Compare with Wise');
     // 816 arrived: 16 more, 2%
     type('They received', '816');
     expect(screen.getByText('Better than mid-market by')).toBeInTheDocument();
