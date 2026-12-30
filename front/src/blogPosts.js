@@ -122,8 +122,8 @@ When people say a currency is **strong**, they mean it buys more of another curr
 
 Say you're British and you want to buy something priced in US dollars.
 
-- **Last month:** £1 = $1.20 - you pay £833 for a $1,000 item
-- **Today:** £1 = $1.30 - you pay £769 for the same $1,000 item
+- **Last month:** £1 = $1.20, so you pay £833 for a $1,000 item
+- **Today:** £1 = $1.30, so you pay £769 for the same $1,000 item
 
 The pound got stronger. It now buys more dollars. You save £64 on the exact same purchase. That's the real-world effect of currency strength.
 
@@ -488,10 +488,10 @@ Here's a plain-English walkthrough using FX Ping as the example.
 
 Every exchange rate is a ratio between two currencies. On FX Ping, you choose a **base currency** - let's say USD. Every rate in the table then tells you: **how many units of that currency does 1 USD buy?**
 
-- USD/EUR: 0.9231 - 1 dollar buys 0.9231 euros
-- USD/GBP: 0.7854 - 1 dollar buys 0.7854 pounds
-- USD/JPY: 149.82 - 1 dollar buys 149.82 yen
-- USD/AED: 3.6725 - 1 dollar buys 3.6725 dirhams
+- USD/EUR: 0.9231, so 1 dollar buys 0.9231 euros
+- USD/GBP: 0.7854, so 1 dollar buys 0.7854 pounds
+- USD/JPY: 149.82, so 1 dollar buys 149.82 yen
+- USD/AED: 3.6725, so 1 dollar buys 3.6725 dirhams
 
 The base currency (USD in this case) is always worth exactly 1. Everything else is expressed relative to it.
 
