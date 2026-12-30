@@ -481,6 +481,14 @@ describe('charts', () => {
     open('/currency/GBP');
     expect(await screen.findByText('Sample headline')).toBeInTheDocument();
   });
+
+  test('news headlines are shown with plain hyphens', async () => {
+    answers.news = () => reply({ fetchedAt: new Date().toISOString(),
+      articles: [{ title: 'Pound rises – as it happened', url: 'https://example.com', source: 'Sample—News', publishedAt: '2026-01-01' }] });
+    open('/currency/GBP');
+    expect(await screen.findByRole('link', { name: 'Pound rises - as it happened' })).toBeInTheDocument();
+    expect(screen.getByText(/^Sample - News · /)).toBeInTheDocument();
+  });
 });
 
 describe('Zimbabwe Gold, which our rates source has wrong', () => {

@@ -91,7 +91,7 @@ export function change(now, before) {
 }
 
 export function formatTime(value) {
-  if (value === null) return '—';
+  if (value === null) return '-';
   const s = Math.round(value);
   if (s < 60) return `${s}s`;
   if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
@@ -99,7 +99,7 @@ export function formatTime(value) {
 }
 
 export function formatShare(value) {
-  if (value === null) return '—';
+  if (value === null) return '-';
   if (value > 0 && value < 0.005) return '<1%';
   if (value < 1 && value >= 0.995) return '>99%';
   return `${Math.round(value * 100)}%`;

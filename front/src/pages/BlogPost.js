@@ -112,7 +112,7 @@ export default function BlogPost() {
         <div className="card post-cta">
           <div>
             <strong>See it in action</strong>
-            <span className="muted">Check live mid-market rates, model FX margin, and explore historical charts — free, no sign-up.</span>
+            <span className="muted">Check live mid-market rates, model FX margin, and explore historical charts - free, no sign-up.</span>
           </div>
           <Link to="/" className="btn">Open FX Ping</Link>
         </div>

@@ -18,7 +18,7 @@ function Terms() {
       <h2>No financial advice</h2>
       <p>
         Nothing on FX Ping constitutes financial, investment, or legal advice. The margin
-        calculator is a tool to illustrate the effect of a percentage spread — it does not
+        calculator is a tool to illustrate the effect of a percentage spread - it does not
         represent any specific product or provider's pricing.
       </p>
 
