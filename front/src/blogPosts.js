@@ -338,53 +338,56 @@ You can't predict the outcome, but you can at least know when the risk of a big 
   {
     slug: "what-is-the-mid-market-rate",
     title: "What is the mid-market rate - and why don't you get it?",
-    subtitle: "The rate you see on Google isn't the rate you get. Here's why.",
+    subtitle: "The rate you look up isn't the rate you get. Here's why.",
     date: "2026-03-18",
-    readTime: "5 min read",
+    updated: "2026-12-30",
+    readTime: "3 min read",
     category: "FX Explained",
     number: 4,
     illustration: "midpoint",
-    excerpt: "You look up EUR/USD on Google: 1.0850. You go to your bank. You get 1.0620. What happened to the other 0.0230? The answer is the mid-market rate.",
+    excerpt: "The mid-market rate is halfway between a currency's buy and sell prices. Where it comes from, why yours is different and which rate to compare with.",
     content: `
-You look up EUR/USD on Google: 1.0850. You go to your bank to convert euros to dollars. You get 1.0620. What happened to the other 0.0230?
+The mid-market rate is the point halfway between the price at which big banks buy a currency from each other and the price at which they sell it. It favours neither side, so it is a good rate to measure your own against. You usually get a worse rate, because your bank or transfer provider adds a margin.
 
-The answer is the mid-market rate - and understanding it is the single most useful thing you can learn about foreign exchange.
+## Where it sits
 
-## What the mid-market rate actually is
+Big banks trade currencies at two prices. They buy at the lower one and sell at the higher one.
 
-Every currency pair has two prices at any given moment: a **buy price** and a **sell price**. Banks and currency traders buy at a lower price and sell at a higher price - the difference between them is the spread, and it's how they make money.
+[[midpoint]]
 
-The mid-market rate (sometimes called the interbank rate or spot rate) sits exactly halfway between the buy and sell price. It's the fairest possible representation of a currency's value at a given moment - but it's a theoretical rate that exists between large banks trading with each other in enormous volumes.
+The gap between the middle and your rate is the margin, also called a markup. Our guide to [FX margin](/blog/what-is-fx-margin) shows how to work yours out.
 
-For practical purposes: it's the rate you see on Google, Reuters, Bloomberg, and FX Ping. It's the reference point. It's not the rate you'll get when you actually exchange money.
+## Where the rate comes from
 
-## Why you don't get it
+Nobody sets one official mid-market rate for everyone. Currencies are traded in many places at once. A [2019 article](https://bis.org/publications/qr-201912/fx-trade-execution-complex-and-highly-fragmented) from the Bank for International Settlements put the number at more than 75, citing a 2018 count. So anyone who publishes a rate gathers prices and works out a middle. For example:
 
-When you exchange money - at a bank, a bureau de change, or even through a service like Wise - the provider adds their margin. They move the rate away from the mid-market rate by a percentage, and that difference is their revenue.
+- The Bank of England publishes the [average of buying and selling rates](https://www.bankofengland.co.uk/statistics/details/further-details-about-spot-exchange-rates-data) in London at around 4pm. It says these are not official rates.
+- The Bank of Canada collects mid-market quotes every minute from 8am to 4pm Eastern Time, drops the most extreme ones, and [averages the rest](https://www.bankofcanada.ca/rates/exchange/background-information-on-foreign-exchange-rates/).
 
-Your bank might show you a rate of 1.0620 when the mid-market rate is 1.0850. The 0.0230 gap - about 2.1% - is their cut. On a €10,000 transfer, that's €210 disappearing silently.
+## Why two websites show different rates
 
-Some providers are transparent about this. Many aren't.
+They may use different sources, or prices from different times. A small difference like that is normal, and it isn't a fee.
 
-## Why the mid-market rate matters
+Our rate normally comes from ExchangeRate-API, which [blends more than 30 sources](https://www.exchangerate-api.com/product/our-exchange-rate-data), including central banks, into one middle rate. We update it once a day, so it won't exactly match a rate you look up elsewhere at another time.
 
-It's the benchmark. Knowing the mid-market rate tells you what you *should* get in a perfect world, so you can calculate exactly how much margin you're being charged.
+Google says it [can't guarantee](https://www.google.com/intl/en/googlefinance/disclaimer/) that the exchange rates it shows are accurate, and tells you to confirm the rate before you exchange money. That is good advice for any website, including ours.
 
-The formula is simple:
+## Why your rate is different
 
-**Margin % = (mid-market rate − your rate) ÷ mid-market rate × 100**
+A published middle rate is for reference, not an offer to exchange your money. When you do exchange money, your bank uses a rate of its own.
 
-A 0.5% margin is good. 1-2% is average. Anything over 3% is expensive - though high-street banks routinely charge 3-5% and sometimes more.
+Canada's consumer agency explains that this rate usually [includes a markup](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html), which is the gap between the middle rate and yours. Banks there often show you only the final rate, so you have to look up the middle one to see the gap.
 
-## How FX Ping uses it
+## Which rate should you compare with?
 
-The rates on FX Ping are mid-market rates - the real, unbiased benchmark. The margin calculator lets you enter the spread your bank or provider charges, so you can see the actual converted amount you'd receive after their cut.
+- **Use a mid-market rate.** Another bank's rate for customers may already have a margin in it.
+- **Use the right day.** Pick the day your bank set your rate, which may not be the day the money arrived.
+- **Use the same direction.** If your bank shows euros for 1 pound, look up euros for 1 pound too.
+- **Allow for timing.** Rates move during the day, so a gap of a few tenths of a percent may not be a charge.
 
-It's not that the rate shown is "wrong" - it's the correct reference rate. The gap between that and what you get in practice is the cost of the transaction. Knowing that gap is knowing what you're actually paying.
+Our [Fee Checker](/fee-checker) fills in the mid-market rate for the day you choose and compares it with what arrived. Add any separate transfer fee too, because that comes on top of the margin. For a full example, see [how to check what your bank charged](/blog/how-to-check-what-your-bank-charged-international-transfer).
 
-## The practical takeaway
-
-Next time you need to convert money, look up the mid-market rate first on FX Ping or Google. Then compare it to the rate you're being offered. The percentage difference is your true cost - and it's often much larger than the "zero commission" fee your bank advertises.
+This is general information, not financial advice.
 `
   },
   {

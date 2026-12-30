@@ -101,7 +101,31 @@
 .visual .slider .scale-ticks { margin-top: 14px; }
 .bands .is-on { outline: 2px solid var(--outline); outline-offset: 5px; }
 
-@media (prefers-reduced-motion: reduce) { .offer, .coins.is-on i { transition: none; } }
+/* Two trading prices, the middle between them, and a bank's rate moving away from it */
+.midpoint { padding: 0 14px; background: var(--bg); }
+.midpoint-line { position: relative; height: 230px; }
+.midpoint-line::before { content: ''; position: absolute; top: 146px; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--text-2); }
+.price { position: absolute; top: 0; height: 156px; display: flex; flex-direction: column; align-items: center; padding-top: 16px; transform: translateX(-50%); font-size: 15px; line-height: 1.3; white-space: nowrap; }
+.price b { font: 600 28px/1.1 var(--display); }
+.price i { position: absolute; bottom: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--text); }
+.price.is-below { top: 140px; height: auto; padding-top: 22px; }
+.price.is-below i { top: 0; bottom: auto; }
+.price.is-mid i, .price.is-yours i { width: 6px; height: 82px; border-radius: 3px; bottom: -4px; }
+.price.is-mid { opacity: 0; margin-top: -24px; transition: opacity .4s .9s, margin .5s .9s; }
+.price.is-yours { opacity: 0; color: var(--bad); transition: left 1.6s ease .2s, opacity .3s; }
+.price.is-yours i { background: var(--bad); }
+.price.is-yours span, .price.is-yours b { opacity: 0; transition: opacity .4s 1.2s; }
+.half { position: absolute; top: 143px; height: 10px; background: var(--accent); transform: scaleX(0); transition: transform .9s ease; }
+[data-theme="light"] .half { background: var(--chart-line); }
+.half.is-low { transform-origin: left; }
+.half.is-high { transform-origin: right; }
+.midpoint-gap { position: absolute; top: 88px; height: 36px; display: flex; align-items: center; justify-content: center; background: var(--bad); color: var(--card); font-size: 15px; font-weight: 700; white-space: nowrap; clip-path: inset(0 0 0 100%); transition: clip-path .8s ease; }
+.midpoint:not(.is-step-1) .half { transform: none; }
+.midpoint:not(.is-step-1) .is-mid { opacity: 1; margin-top: 0; }
+.is-step-3 .is-yours, .is-step-4 .is-yours, .is-step-3 .is-yours :is(span, b), .is-step-4 .is-yours :is(span, b) { opacity: 1; }
+.is-step-4 .midpoint-gap { clip-path: inset(0); }
+
+@media (prefers-reduced-motion: reduce) { .offer, .coins.is-on i, .midpoint * { transition: none !important; } }
 @media (max-width: 640px) {
   .prose .bands { grid-template-columns: 1fr 1fr; }
   .route { grid-template-columns: minmax(0, 1fr); }

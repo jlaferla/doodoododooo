@@ -4,6 +4,7 @@ import React from 'react';
 import FeeDemo from './FeeDemo';
 import { Scale } from './FeeResult';
 import { BandList, MarginSlider, TwoOffers } from './MarginVisuals';
+import MidpointDemo from './MidpointDemo';
 import './GuideVisuals.css';
 
 // What the Fee Checker calls each size of fee
@@ -42,4 +43,4 @@ function MoneyRoute() {
   );
 }
 
-export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute, 'two-offers': TwoOffers, 'margin-slider': MarginSlider };
+export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute, 'two-offers': TwoOffers, 'margin-slider': MarginSlider, midpoint: MidpointDemo };
