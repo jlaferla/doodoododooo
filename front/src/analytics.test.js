@@ -19,7 +19,7 @@ const ABOUT   = 'About FX Ping: where our exchange rates come from';
 
 const LIVE = { base_code: 'USD', conversion_rates: { USD: 1, EUR: 0.8, GBP: 0.75, JPY: 160, KWD: 0.3, AED: 3.6725 } };
 const day  = ago => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
-const HISTORY = { rates: { [day(2)]: { GBP: 0.7, EUR: 0.8, USD: 1.2 }, [day(1)]: { GBP: 0.8, EUR: 0.8, USD: 1.2 } } };
+const history = url => [day(2), day(1)].map((date, i) => ({ date, quote: new URL(url).searchParams.get('quotes'), rate: 0.7 + i / 10 }));
 
 const realLocation = window.location;
 const own = name => delete window.history[name];
@@ -31,7 +31,7 @@ beforeEach(() => {
   localStorage.clear();
   document.title = DEFAULT;
   global.fetch = jest.fn(url => Promise.resolve({
-    ok: true, status: 200, json: () => Promise.resolve(url.includes('/rates') ? LIVE : url.includes('frankfurter') ? HISTORY : {}),
+    ok: true, status: 200, json: () => Promise.resolve(url.includes('frankfurter') ? history(url) : url.includes('/rates') ? LIVE : {}),
   }));
 });
 

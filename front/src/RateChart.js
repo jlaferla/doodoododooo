@@ -25,7 +25,7 @@ export function chartShape(points) {
 const Marker = ({ shape, index, label, below }) => {
   const x = shape.x(index) / 10;
   const y = (shape.y(below ? shape.low : shape.high) / HEIGHT) * 100;
-  const half = `${label.length * 3.9 + 2}px`; // half the label's width, to keep it inside the chart
+  const half = `${label.length * 4.2 + 2}px`; // half the label's width, to keep it inside the chart
   return (
     <>
       <span className="chart-dot" style={{ left: `${x}%`, top: `${y}%` }} />

@@ -135,8 +135,8 @@ function postMeta(post) {
 }
 
 // ── Currency pages ──────────────────────────────────────────────────────────
-// Codes our rates source doesn't list, mostly retired ones: their pages have no rate, or may not
-const NO_RATE = ['CUC', 'IRR', 'MRO', 'STD', 'SVC', 'VEF', 'XCG', 'ZWG'];
+// Retired codes with no rate from any of our sources
+const NO_RATE = ['CUC', 'MRO', 'STD', 'SVC', 'VEF'];
 const hasRate = code => !EXCLUDED.includes(code) && !NO_RATE.includes(code);
 
 const NAMES = { CNH: 'offshore Chinese renminbi', XCG: 'Caribbean guilder' };
@@ -162,9 +162,13 @@ function currencyMeta(code, from) {
       ...titles.map(text => `${pair} ${text}${BRAND}`),
       ...titles.map(text => `${pair} ${text}`),
       `${from} to ${code}: ${to} ${titles[0]}`,
+      `${from} to ${code}: ${to}`,
     ]),
     description: titles.length === 1
-      ? `${pair}: the mid-market rate, updated once a day, with charts from 7 days to 1 year and the best and worst days to send.`
+      ? fit(MAX_DESCRIPTION, [
+        `${pair}: the mid-market rate, updated once a day, with charts from 7 days to 1 year and the best and worst days to send.`,
+        `${pair}: the mid-market rate, updated once a day, with charts from 7 days to 1 year.`,
+      ])
       : fit(MAX_DESCRIPTION, [
         `${pair}: see the mid-market rate, updated once a day, then convert an amount or check the fee in a quote you were given.`,
         `${pair}: see the mid-market rate, updated once a day, then convert an amount or check a fee.`,

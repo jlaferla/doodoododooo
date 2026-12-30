@@ -11,7 +11,7 @@ function Footer() {
           <a href="https://www.exchangerate-api.com/product/our-exchange-rate-data" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a>
           {' · '}Charts:{' '}
           <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>
-          {' '}(ECB reference rates)
+          {' '}(central banks and other official sources)
         </p>
       </div>
       <nav aria-label="About this site">

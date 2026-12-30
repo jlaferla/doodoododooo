@@ -29,9 +29,8 @@ function About() {
       <p>
         Historical rate charts use{' '}
         <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>,
-        an open-source API that tracks the official reference rates published by the{' '}
-        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener noreferrer">European Central Bank</a>{' '}
-        each business day at ~16:00 CET. ECB rates cover ~32 major currencies.
+        an open-source API that blends the official daily rates published by central banks and other
+        official sources. The charts are for reference, not transaction pricing.
       </p>
     </LegalPage>
   );
