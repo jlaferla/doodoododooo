@@ -4,6 +4,8 @@ Rate updates: failures, retries, startup and the daily store.
 The provider is either a fake requests call or a small server on localhost.
 Run from the repo root: python -m pytest back/tests
 """
+import gzip
+import io
 import json
 import logging
 import os
@@ -11,12 +13,14 @@ import runpy
 import socket
 import threading
 import time
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import flask
 import psycopg2
 import pytest
 import requests
+import urllib3
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from test_db_connections import FakeServer, backend
@@ -55,6 +59,8 @@ def with_rates(**rates):
 
 
 class Reply:
+    headers = {}
+
     def __init__(self, body, status=200):
         self.body, self.status_code = body, status
 
@@ -160,6 +166,9 @@ def setup(monkeypatch):
     monkeypatch.setattr(backend, "_table_ready", True, raising=False)
     set_clock(monkeypatch, TODAY + DAY // 2)
     monkeypatch.setattr(backend.limiter, "enabled", False)
+    yield
+    while Boot.started:
+        Boot.started.pop().stop()
 
 
 @pytest.fixture
@@ -311,7 +320,7 @@ def local_provider(monkeypatch):
             mode = server.mode
             server.paths.append(self.path)
             if mode in ("drip-headers", "drip-body"):
-                start = b"HTTP/1.1 200 OK\r\n" + b"Content-Length: 5000\r\n\r\n" * (mode == "drip-body")
+                start = server.start + b"Content-Length: 5000\r\n\r\n" * (mode == "drip-body")
                 try:
                     self.wfile.write(start)
                     while not server.release.wait(0.05):
@@ -344,6 +353,7 @@ def local_provider(monkeypatch):
     server.daemon_threads = True
     server.mode, server.paths, server.release = "ok", [], threading.Event()
     server.hung_up = threading.Event()
+    server.start = b"HTTP/1.1 200 OK\r\n"  # for the slow replies
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/v6/{KEY}/latest/USD"
     monkeypatch.setattr(backend, "EXCHANGE_API_URL", url)
@@ -381,6 +391,44 @@ def test_slow_reply_is_cut_off(monkeypatch, capfd, caplog, local_provider, mode)
     assert "the reply took too long" in assert_output_neutral(capfd, caplog)
     assert local_provider.hung_up.wait(5)
     assert not [t for t in threading.enumerate() if t not in threads and isinstance(t, threading.Timer)]
+
+
+@pytest.mark.parametrize("start, error", [
+    (b"302 Found\r\nLocation: /moved\r\n", "HTTP 302"),
+    (b"200 OK\r\nContent-Encoding: br\r\n", "unexpected encoding"),
+    (b"200 OK\r\nContent-Encoding: gzip, br\r\n", "unexpected encoding"),
+    (b"200 OK\r\nContent-Encoding: gzip\r\nContent-Encoding: gzip\r\n", "unexpected encoding"),
+], ids=["redirect", "other", "list", "repeated"])
+@pytest.mark.parametrize("source", ["EXCHANGE_API_URL", "BACKUP_API_URL"])
+def test_reply_is_refused_before_its_body(monkeypatch, local_provider, source, start, error):
+    """The body never finishes, so reading it would end in a different error."""
+    local_provider.mode = "drip-body"
+    local_provider.start = b"HTTP/1.1 " + start
+    monkeypatch.setattr(backend, "PROVIDER_TOTAL_SECONDS", 1)
+    url = backend.EXCHANGE_API_URL if source == "EXCHANGE_API_URL" else backend.EXCHANGE_API_URL.replace("/v6/", "/backup/")
+    with pytest.raises(backend.RatesUnavailable) as raised:
+        backend.download_rates(url)
+    assert str(raised.value) == error
+    assert len(local_provider.paths) == 1
+
+
+@pytest.mark.parametrize("encoding, encode", [
+    (None, bytes), ("identity", bytes), ("gzip", gzip.compress), ("GZIP", gzip.compress), ("deflate", zlib.compress)])
+def test_usual_encodings_are_read(monkeypatch, encoding, encode):
+    sent = []
+
+    def answer(self, request, **kwargs):
+        sent.append(request.headers["Accept-Encoding"])
+        response = requests.Response()
+        response.status_code, response.request, response.url = 200, request, request.url
+        response.headers.update({"Content-Encoding": encoding} if encoding else {})
+        response.raw = urllib3.HTTPResponse(io.BytesIO(encode(json.dumps(GOOD).encode())),
+                                            headers=response.headers, preload_content=False)
+        return response
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", answer)
+    assert backend.download_rates() == GOOD
+    assert sent == ["gzip"]
 
 
 def test_provider_calls_leave_nothing_open(local_provider):
@@ -619,7 +667,11 @@ def test_connection_opened_before_the_pool_is_closed(monkeypatch, db):
 class Boot:
     """Runs app.py as Heroku does, without serving; the poller pauses between updates."""
 
+    started = []  # stopped after each test, before its stand-ins go
+
     def __init__(self, monkeypatch):
+        self.started.append(self)
+        self.app, self.stopped = {}, False
         self.waits, self.jobs, self.served = [], {}, []
         self.paused, self.resume = threading.Event(), threading.Event()
         monkeypatch.setattr(time, "sleep", self.sleep)
@@ -641,7 +693,15 @@ class Boot:
         self.waits.append(seconds)
         self.paused.set()
         assert self.resume.wait(10)
+        if self.stopped:
+            raise SystemExit  # ends the poller's thread quietly
         self.resume.clear()
+
+    def stop(self):
+        self.stopped = True
+        self.resume.set()
+        if "thread" in self.app:
+            self.app["thread"].join(5)
 
     def first_store(self):
         """Wait for the store at startup, which follows the first update."""

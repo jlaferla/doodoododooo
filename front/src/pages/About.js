@@ -26,7 +26,7 @@ function About() {
         which blends data from 30+ central banks and commercial forex marketplaces into a single
         indicative mid-market rate, updated daily on the free plan. If its updates stop, we use
         rates from Frankfurter until they are back. We also compare the two once a day, and leave out a
-        currency when they are too far apart to tell which is right.
+        less common currency when they are too far apart to tell which is right.
       </p>
       <p>
         Historical rate charts use{' '}

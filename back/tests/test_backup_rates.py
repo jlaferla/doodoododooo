@@ -249,12 +249,29 @@ def test_backup_far_from_the_held_rates_is_not_used(monkeypatch, client):
     assert client.get("/rates").get_json() == held
 
 
+@pytest.mark.parametrize("rates, used", [
+    ({"EUR": 0.95}, True), ({"EUR": 0.97}, False), ({"EUR": 0.66}, False),
+    ({"GBP": 0.71}, True), ({"GBP": 0.73}, False), ({"GBP": 0.49}, False), ({"JPY": 4}, False)])
+def test_backup_replaces_held_rates_only_if_close(monkeypatch, capfd, client, rates, used):
+    """The euro and pound are held to a closer limit; any popular currency far off means no switch."""
+    held = main_reply(TODAY - 3 * DAY)
+    monkeypatch.setattr(backend, "exchange_data", held)
+    use(monkeypatch, DOWN, backup=[Reply(backup_rows(**rates))])
+    poll(monkeypatch)
+    body = client.get("/rates").get_json()
+    if used:
+        assert body["source"] == "Frankfurter"
+    else:
+        assert body == held
+        assert f"from ExchangeRate-API. Comparison ignored: 1 too far apart, such as {next(iter(rates))}." in capfd.readouterr().out
+
+
 def test_single_wrong_backup_rate_is_left_out(monkeypatch, client):
     monkeypatch.setattr(backend, "exchange_data", main_reply(TODAY - 3 * DAY))
-    use(monkeypatch, DOWN, backup=[Reply(backup_rows(AED=2500))])
+    use(monkeypatch, DOWN, backup=[Reply(backup_rows(ALL=2500))])
     poll(monkeypatch)
     assert client.get("/rates").get_json()["source"] == "Frankfurter"
-    assert set(rates_of(client)) == backend.BACKUP_CURRENCIES - {"AED"}
+    assert set(rates_of(client)) == backend.BACKUP_CURRENCIES - {"ALL"}
 
 
 # ── The daily comparison ────────────────────────────────────────
@@ -291,12 +308,12 @@ def test_left_out_rate_stays_out_until_the_sources_agree(monkeypatch, client, db
 
 @pytest.mark.parametrize("count, kept", [(5, False), (6, True)])
 def test_many_far_apart_rates_are_not_judged(monkeypatch, capfd, client, count, kept):
-    codes = ["AED", "INR", "JPY", "KWD", "SEK", "ZWG"][:count]
+    codes = ["ALL", "JPY", "KWD", "SEK", "THB", "ZWG"][:count]  # popular ones count too
     main = main_reply(**dict.fromkeys(codes, 50))
     use(monkeypatch, Reply(main), backup=[Reply(backup_rows())])
     poll(monkeypatch)
     assert (client.get("/rates").get_json() == main) == kept
-    assert ("Comparison ignored: 6 are far apart" in capfd.readouterr().out) == kept
+    assert ("Comparison ignored: 6 too far apart" in capfd.readouterr().out) == kept
 
 
 @pytest.mark.parametrize("code", ["EUR", "GBP"])
@@ -334,6 +351,31 @@ def test_same_situation_is_logged_once(monkeypatch, capfd):
     use(monkeypatch, Reply(main_reply(ZWG=2)), backup=[Reply(backup_rows(ZWG=26))])
     poll(monkeypatch, 5)
     assert capfd.readouterr().out.count("Left out") == 1
+
+
+@pytest.mark.parametrize("code", ["JPY", "CHF", "CAD", "AUD", "NZD", "CNY", "INR", "AED", "SAR", "ZAR", "SGD", "HKD"])
+def test_popular_currency_is_kept_and_logged(monkeypatch, capfd, client, db, stored, code):
+    main = main_reply(**{code: 50, "ZWG": 50})
+    use(monkeypatch, Reply(main), backup=[Reply(backup_rows())])
+    poll(monkeypatch)
+    rates = rates_of(client)
+    assert rates[code] == 50 and "ZWG" not in rates
+    backend.retry_daily_store()
+    assert stored[("2026-12-01", code)] == 50
+    assert f"far apart: ZWG. Kept, though the two sources are far apart: {code}." in capfd.readouterr().out
+
+
+def test_log_holds_no_text_from_a_reply(monkeypatch, capfd):
+    text = "text from a reply"
+    main = {**main_reply(ZWG=2), "source": text, "note": text}
+    use(monkeypatch, Reply({**main, "source": "Frankfurter"}), Reply(main),
+        backup=[DOWN, Reply([{**entry, "source": text, "note": text} for entry in backup_rows(ZWG=26)])])
+    poll(monkeypatch)
+    assert "Serving 154 rates from ExchangeRate-API.\n" in capfd.readouterr().out
+    poll(monkeypatch)
+    out = capfd.readouterr().out
+    assert "Serving 153 rates from ExchangeRate-API. Left out" in out
+    assert text not in out
 
 
 def test_error_in_the_comparison_changes_nothing(monkeypatch, capfd, client, db, stored):
@@ -410,24 +452,49 @@ def test_boot_with_both_down(monkeypatch, db, stored):
     assert boot.get("/rates").get_json() == main_reply()
 
 
-def test_boot_does_not_wait_for_the_comparison(monkeypatch, db, stored):
-    """The site is served at once; the first store waits, so a wrong rate is not written."""
+@pytest.fixture
+def slow_backup(monkeypatch):
+    """A backup that answers only once this event is set."""
     release = threading.Event()
     provider = use(monkeypatch, Reply(main_reply(ZWG=2)), backup=[Reply(backup_rows(ZWG=26))])
     answer = provider.backup.get
 
     def slow(url, **kwargs):
-        assert release.wait(10)
+        assert release.wait(20)
         return answer(url, **kwargs)
 
     provider.backup.get = slow
+    yield release
+    release.set()
+
+
+def test_first_store_waits_a_minute_at_most(monkeypatch, db, stored, slow_backup):
+    limits = []
+    wait = threading.Event.wait
+
+    def short_wait(self, timeout=None):
+        if timeout == 60:
+            limits.append(timeout)
+            timeout = 0.05
+        return wait(self, timeout)
+
+    monkeypatch.setattr(threading.Event, "wait", short_wait)
+    boot = Boot(monkeypatch)
+    boot.run()
+    boot.first_store()
+    assert limits == [60]
+    assert stored[("2026-12-01", "ZWG")] == 2  # not compared, so as it came
+
+
+def test_boot_does_not_wait_for_the_comparison(monkeypatch, db, stored, slow_backup):
+    """The site is served at once; the first store waits, so a wrong rate is not written."""
     boot = Boot(monkeypatch)
     started = time.monotonic()
     boot.run()
     assert time.monotonic() - started < 3
     assert boot.get("/rates").get_json() == main_reply(ZWG=2)
     assert stored == {}
-    release.set()
+    slow_backup.set()
     boot.first_store()
     assert len(stored) == 153 and ("2026-12-01", "ZWG") not in stored
     assert "ZWG" not in boot.get("/rates").get_json()["conversion_rates"]

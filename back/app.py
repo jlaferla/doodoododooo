@@ -63,6 +63,7 @@ BOOT_DATABASE_SECONDS = 15  # and then for the database
 # Once a day its rates are also compared with the main provider's.
 BACKUP_API_URL = "https://api.frankfurter.dev/v2/rates?base=USD"
 BACKUP_NAME = "Frankfurter"
+MAIN_NAME = "ExchangeRate-API"
 BACKUP_ROW_DAYS = 7  # each currency has its own date; older ones are left out
 # The backup also has cryptocurrencies, metals and retired codes. Only these are used: the codes in
 # front/src/currencyMapping.json, without the ones front/src/fx.js leaves out of tables or charts.
@@ -81,7 +82,11 @@ CHECK_SECONDS = 86400  # compare with new backup rates this often
 CHECK_VALID_SECONDS = 3 * 86400  # and keep using the last ones for this long when that fails
 WRONG_RATIO = 1.5  # a currency whose two rates are further apart than this is left out
 NOTABLE_RATIO = 1.05  # further apart than this is only logged
+SWITCH_RATIO = 1.2  # the backup doesn't replace held rates if its euro or pound is further from theirs
 MAX_WRONG = 5  # with more than this many, there is no telling which source is wrong
+MAIN_CURRENCIES = {"USD", "EUR", "GBP"}  # one of these being wrong means the same
+# These are never left out: the main provider's rate stays, and the difference is logged
+POPULAR_CURRENCIES = {"JPY", "CHF", "CAD", "AUD", "NZD", "CNY", "INR", "AED", "SAR", "ZAR", "SGD", "HKD"}
 
 exchange_data = {}  # the main provider's last good reply; the only rates that are ever stored
 backup_data = {}    # the backup's rates in the same shape
@@ -368,10 +373,14 @@ def provider_session():
 def download_rates(url=None):
     """Call a provider once, the main one unless told otherwise, and return its JSON."""
     with provider_session() as session:
+        session.headers["Accept-Encoding"] = "gzip"
+        session.get_redirect_target = lambda response: None  # a redirect is an error like any other
         with session.get(url or EXCHANGE_API_URL, timeout=PROVIDER_TIMEOUT,
                          allow_redirects=False, stream=True) as response:
             if response.status_code != 200:
                 raise RatesUnavailable(f"HTTP {response.status_code}")
+            if response.headers.get("Content-Encoding", "").lower() not in ("", "identity", "gzip", "deflate"):
+                raise RatesUnavailable("unexpected encoding")
             body = b""
             for chunk in response.iter_content(8192):
                 body += chunk
@@ -487,22 +496,30 @@ def update_backup():
         backup_data, _backup_fetched = payload, time.time()
 
 
-def compare_rates(payload, other):
+def compare_rates(payload, other, switching=False):
     """
     Return payload without the currencies whose rates in the two replies are too far apart, and
     a note for the log. Returns None and a note if that is too much to blame on single rates.
+    `switching` is for the backup against held rates, which stay if in doubt.
     """
     rates, others = payload["conversion_rates"], other["conversion_rates"]
     ratios = {code: max(rate / others[code], others[code] / rate)
               for code, rate in sorted(rates.items()) if code in others}
-    wrong = [code for code, ratio in ratios.items() if ratio > WRONG_RATIO]
+    far = [code for code, ratio in ratios.items() if ratio > WRONG_RATIO]
+    popular = [code for code in far if code in POPULAR_CURRENCIES]
+    wrong = [code for code in far if code not in popular]
     notable = [code for code, ratio in ratios.items() if NOTABLE_RATIO < ratio <= WRONG_RATIO]
-    if len(wrong) > MAX_WRONG or {"USD", "EUR", "GBP"} & set(wrong):
-        return None, f" Comparison ignored: {len(wrong)} are far apart, such as {', '.join(wrong[:10])}."
+    main_far = [code for code in ratios if code in MAIN_CURRENCIES
+                and ratios[code] > (SWITCH_RATIO if switching else WRONG_RATIO)]
+    if len(far) > MAX_WRONG or main_far or (switching and popular):
+        names = main_far + [code for code in far if code not in main_far]
+        return None, f" Comparison ignored: {len(names)} too far apart, such as {', '.join(names[:10])}."
     note = ""
     if wrong:
         payload = {**payload, "conversion_rates": {c: rate for c, rate in rates.items() if c not in wrong}}
         note += f" Left out, as the two sources are far apart: {', '.join(wrong)}."
+    if popular:
+        note += f" Kept, though the two sources are far apart: {', '.join(popular)}."
     if notable:
         note += f" More than 5% apart: {', '.join(notable)}."
     return payload, note
@@ -510,27 +527,30 @@ def compare_rates(payload, other):
 
 def choose_rates(for_store=False):
     """
-    Return the rates to use, the day of the main provider's rates, and a note for the log.
+    Return the rates to use, the day of the main provider's rates, and a note for the log, which
+    starts with the source and holds nothing else from a reply than codes of our own list.
     The backup's are used only while the main provider's are missing, or both late and no newer.
     """
     with _rates_lock:
         main, day, backup, fetched = exchange_data, _rates_date, backup_data, _backup_fetched
     if not backup:
-        return main, day, ""
+        return main, day, f"{MAIN_NAME}."
     # A backup date covers that whole day; the main provider's rates are from the start of theirs
     backup_wins = is_late(main, day) and (
         not main or backup["time_last_update_unix"] + 86400 > updated_time(main, day))
-    if backup_wins and not for_store:
+    switching = backup_wins and not for_store
+    if switching:
         payload, other = backup, main
     else:
         payload, other = main, backup if time.time() - fetched < CHECK_VALID_SECONDS else None
+    source = BACKUP_NAME if switching else MAIN_NAME
     if not payload or not other:
-        return payload, day, ""
+        return payload, day, f"{source}."
     try:
-        compared, note = compare_rates(payload, other)
+        compared, note = compare_rates(payload, other, switching)
     except Exception as e:  # the comparison must never keep rates from being served
         compared, note = None, f" Comparison failed: {describe_error(e)}."
-    return compared or main, day, note
+    return compared or main, day, f"{source if compared else MAIN_NAME}.{note}"
 
 
 def describe_choice():
@@ -538,7 +558,7 @@ def describe_choice():
     payload, _, note = choose_rates()
     if not payload:
         return "No rates to serve yet."
-    return f"Serving {len(payload['conversion_rates'])} rates from {payload.get('source', 'ExchangeRate-API')}.{note}"
+    return f"Serving {len(payload['conversion_rates'])} rates from {note}"
 
 
 def update_exchange_rates():
