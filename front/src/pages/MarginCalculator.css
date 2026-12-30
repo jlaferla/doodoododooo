@@ -46,7 +46,7 @@
 .fee-total dd { margin-left: auto; }
 .fee-total .fee-share { flex-basis: 100%; font-weight: 400; color: var(--text-2); }
 .fee-day { font-size: 15px; color: var(--text-2); }
-.fee-main .wise { margin-top: 14px; }
+.fee-card .wise { margin-top: 12px; }
 
 .fee-card { flex: 1 1 300px; align-self: flex-start; padding-top: 24px; display: flex; flex-direction: column; gap: 14px; }
 .fee-row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }

@@ -222,7 +222,7 @@ test('the example works in the Fee Checker, which links to the guide', async () 
   type('They received', '2262');
   await waitFor(() => expect(document.querySelector('.fee-main')).toHaveTextContent('Hidden fee58.00 EUR2.50%. Typical retail (≈ 50.00 GBP)'));
   type(/^Transfer fee/, '15');
-  expect(document.querySelector('.fee-main')).toHaveTextContent(new RegExp(`^${RESULT}Based on one rate for [^,]+, so small fees are approximate\\.Partner link`));
+  expect(document.querySelector('.fee-main')).toHaveTextContent(new RegExp(`^${RESULT}Based on one rate for [^,]+, so small fees are approximate\\.$`));
   expect(document.querySelector('.fee-card')).toHaveTextContent('Mid-market rate1.1600Rate you got1.1310Should have been2,320.00 EURArrived2,262.00 EUR');
   fireEvent.click(screen.getByRole('link', { name: post.title }));
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(post.title);
