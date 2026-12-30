@@ -1,25 +1,17 @@
 /* Fee Checker */
-.fee-fields .field.pick { flex-basis: 155px; }
-.fee-fields .field.day { flex-basis: 190px; }
-.row-break { display: none; }
-@media (max-width: 1130px) { /* one row for what was sent, one for what arrived */
-  .row-break { display: block; flex-basis: 100%; }
-  .row-break + .field, .row-break + .field + .field { margin-top: -14px; } /* it adds a gap of its own */
+/* Two rows with the same three columns: what was paid, then what arrived. The swap button sits between the currencies. */
+.fee-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 14px; }
+.fee-fields .optional { font-weight: 400; color: var(--band-soft); }
+.fee-fields .swap { grid-area: 2 / 2; justify-self: end; width: 44px; height: 40px; margin-top: -15px; }
+.fee-fields .swap svg { transform: rotate(90deg); }
+@media (min-width: 720px) { .fee-fields .swap + .field + .field { grid-area: 2 / 2; } } /* under the button, which is above its box */
+@media (max-width: 719px) { /* each amount beside its currency, and the swap button in the currencies' column */
+  .fee-fields { grid-template-columns: minmax(0, 1fr) minmax(118px, .5fr); gap: 14px 10px; }
+  .fee-fields .swap { align-self: end; width: 100%; height: 56px; margin-top: 0; }
+  .fee-fields .day { grid-column: 1 / -1; }
+  .fee-fields .more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (min-width: 641px) and (max-width: 1130px) {
-  .fee-fields .field.day { margin-top: -14px; }
-}
-@media (max-width: 640px) {
-  .fee-fields .field.pick { flex-basis: 118px; }
-  .fee-fields .field.pick-long { flex-basis: 152px; }
-}
-@media (max-width: 460px) {
-  .row-break { display: none; }
-  .row-break + .field, .row-break + .field + .field { margin-top: 0; }
-  .fee-fields .field.amount { flex-basis: 100%; }
-  .fee-fields .field.day { flex-basis: 154px; }
-  .fee-fields .day .input { padding-inline: 8px; font-size: 17px; }
-}
+@media (max-width: 359px) { .fee-fields { grid-template-columns: minmax(0, 1fr) 96px; } }
 .band-note.fee-past { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: -10px; }
 .fee-live {
   min-height: 44px; border: 0; background: none; color: var(--band-text); cursor: pointer;
@@ -49,6 +41,10 @@
 .scale-ticks span:nth-child(3) { left: 30%; }
 .scale-ticks span:nth-child(4) { left: 50%; }
 .scale-ticks span:nth-child(5) { right: 0; }
+.fee-total { border-top: 1px solid var(--line); }
+.fee-total .fee-row { flex-wrap: wrap; gap: 0 16px; }
+.fee-total dd { margin-left: auto; }
+.fee-total .fee-share { flex-basis: 100%; font-weight: 400; color: var(--text-2); }
 .fee-main .wise { margin-top: 14px; }
 
 .fee-card { flex: 1 1 300px; align-self: flex-start; padding-top: 24px; display: flex; flex-direction: column; gap: 14px; }

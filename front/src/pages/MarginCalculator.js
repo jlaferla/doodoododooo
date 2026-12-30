@@ -5,7 +5,7 @@ import { track, useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import {
   EXCLUDED, checkFee, clipDecimals, crossRate, currencyName, describeFee, feeBand, formatAmount, formatDate, formatRate,
-  minorUnits, priorityFirst,
+  minorUnits, priorityFirst, totalCost,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, PartnerNote, SwapButton, WiseBanner } from '../ui';
 import { getRates, useLoad } from '../useLoad';
@@ -18,12 +18,30 @@ const WISE_LINK   = 'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:110
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
-const Row = ({ label, children }) => <div className="fee-row"><dt>{label}</dt><dd>{children}</dd></div>;
+const Row = ({ label, note, children }) => (
+  <div className="fee-row"><dt>{label}</dt><dd>{children}</dd>{note && <dd className="fee-share">{note}</dd>}</div>
+);
 
-function Result({ result, received, from, to }) {
+// What the transfer cost altogether, once the visitor has added a fee
+function Total({ cost, transferFee, from }) {
+  const { rateCost, total, paid, pct } = cost;
+  const money = value => <span className="nowrap">{formatAmount(Math.abs(value), from)} {from}</span>;
+  return (
+    <dl className="fee-total">
+      {rateCost < 0 && <Row label="Gained on the rate">{money(rateCost)}</Row>}
+      <Row label="Transfer fee">{money(transferFee)}</Row>
+      <Row label={total < 0 ? 'Total in your favour' : 'Total cost'} note={<>{Math.abs(pct).toFixed(2)}% of the {money(paid)} you paid</>}>
+        <strong>{money(total)}</strong>
+      </Row>
+    </dl>
+  );
+}
+
+function Result({ result, sent, received, transferFee, from, to }) {
   const { marginPct, costSent } = result;
   const { heading, verdict, amount, isCost } = describeFee(result, to);
   const amountT  = `${formatAmount(amount, to)} ${to}`;
+  const cost     = totalCost(result, { sent, transferFee, from, to });
   const position = Math.min(Math.max(marginPct, 0), 10) * 10; // 0–10% fills the scale
 
   return (
@@ -42,6 +60,7 @@ function Result({ result, received, from, to }) {
         <div className="scale-ticks" aria-hidden="true">
           <span>0%</span><span>1%</span><span>3%</span><span>5%</span><span>10%+</span>
         </div>
+        {cost && <Total cost={cost} transferFee={transferFee} from={from} />}
         <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" />
       </section>
 
@@ -69,6 +88,7 @@ export default function MarginCalculator() {
   const [sendCurrency, setSendCurrency] = useState('USD');
   const [recvAmount, setRecvAmount]     = useState('');
   const [recvCurrency, setRecvCurrency] = useState('EUR');
+  const [feeAmount, setFeeAmount]       = useState(''); // in the currency sent
 
   const today = getToday();
   const { status, data, error, retry } = useLoad(date, () => getRates(date ? `/rates/historical?date=${date}` : '/rates'));
@@ -76,17 +96,22 @@ export default function MarginCalculator() {
 
   const codes = useMemo(() => (rates ? ALL_CODES.filter(c => rates[c]) : ALL_CODES), [rates]);
 
-  const changeSend = code => { setSendCurrency(code); setSendAmount(a => clipDecimals(a, minorUnits(code))); };
+  const changeSend = code => {
+    setSendCurrency(code);
+    [setSendAmount, setFeeAmount].forEach(set => set(a => clipDecimals(a, minorUnits(code))));
+  };
   const changeRecv = code => { setRecvCurrency(code); setRecvAmount(a => clipDecimals(a, minorUnits(code))); };
   const swap = () => {
     setSendCurrency(recvCurrency);
     setRecvCurrency(sendCurrency);
     setSendAmount(recvAmount);
     setRecvAmount(sendAmount);
+    setFeeAmount(''); // it was in the other currency
   };
 
   const sent     = parseFloat(sendAmount);
   const received = parseFloat(recvAmount);
+  const transferFee = parseFloat(feeAmount);
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
   const dayText  = date ? formatDate(date) : 'today';
@@ -94,26 +119,28 @@ export default function MarginCalculator() {
   // Rounding can leave a tiny negative fee, which the result shows as no fee
   const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
   useTrackResult('fee_check',
-    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today },
+    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today, other_fees: transferFee > 0 },
     `${sendCurrency}-${recvCurrency} ${band}`,
-    [sendAmount, sendCurrency, recvAmount, recvCurrency, date].join());
+    [sendAmount, sendCurrency, recvAmount, recvCurrency, date, feeAmount].join());
 
   return (
     <>
       <Band title="Fee checker" big={<BigLine parts={['What', 'did', 'that', 'transfer', 'really', 'cost?']} />}>
-        <div className="fields fee-fields">
-          <Field id="sent" label="You sent" className="amount">
+        <div className="fee-fields">
+          <Field id="sent" label="You sent">
             <AmountInput id="sent" value={sendAmount} onChange={setSendAmount} dp={minorUnits(sendCurrency)} />
           </Field>
-          <Field id="sent-currency" label="Currency sent" className="pick">
+          <Field id="sent-currency" label={<>Currency<span className="more"> sent</span></>}>
             <CurrencyDropdown id="sent-currency" value={sendCurrency} onChange={changeSend} codes={codes} />
           </Field>
+          <Field id="transfer-fee" label={<>Transfer fee <span className="optional">(optional)</span><span className="sr-only"> in {sendCurrency}</span></>}>
+            <AmountInput id="transfer-fee" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} code={sendCurrency} />
+          </Field>
           <SwapButton onClick={swap} />
-          <span className="row-break" />
-          <Field id="received" label="They received" className="amount">
+          <Field id="received" label="They received">
             <AmountInput id="received" value={recvAmount} onChange={setRecvAmount} dp={minorUnits(recvCurrency)} />
           </Field>
-          <Field id="received-currency" label="Currency received" className="pick pick-long">
+          <Field id="received-currency" label={<>Currency<span className="more"> received</span></>}>
             <CurrencyDropdown id="received-currency" value={recvCurrency} onChange={changeRecv} codes={codes} />
           </Field>
           <Field id="rate-date" label="Rate from" className="day">
@@ -137,7 +164,7 @@ export default function MarginCalculator() {
         {status === 'ready' && (missing
           ? <p className="status" role="status">We don’t have a rate for {currencyName(missing)} on this date. Please choose another currency or date.</p>
           : result
-            ? <Result result={result} received={received} from={sendCurrency} to={recvCurrency} />
+            ? <Result result={result} sent={sent} received={received} transferFee={transferFee} from={sendCurrency} to={recvCurrency} />
             : <p className="status">Enter both amounts to see the fee.</p>)}
 
         <p className="fee-info muted">
