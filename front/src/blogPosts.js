@@ -52,7 +52,7 @@ If you're going the other way, buying pounds or euros with dollars, recent rates
 
 Anyone dealing with Japanese yen should be aware that an intervention could move the rate sharply with little warning. And whatever currency you're exchanging, compare the rate your bank or provider offers against the real mid-market rate, because the gap is often bigger than the headline fee.
 
-Check today's live rates and set up alerts at [fxping.co](https://fxping.co).
+Check today's rates at [fxping.co](https://fxping.co).
 `,
   },
 {
@@ -96,7 +96,7 @@ Yen buyers should be especially careful. The yen is cheap, but a surprise interv
 
 This week brings US jobs figures on Friday, alongside eurozone inflation and US business surveys, so expect some bumps.
 
-Whatever you're converting, check today's live rates at [fxping.co](https://fxping.co) before you send.
+Whatever you're converting, check today's rates at [fxping.co](https://fxping.co) before you send.
 `,
   },
   {

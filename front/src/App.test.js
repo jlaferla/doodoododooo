@@ -375,13 +375,26 @@ describe('fee checker', () => {
     expect(box).toHaveAccessibleName('Transfer fee (optional) in EUR');
   });
 
+  test('says which day the rate is from', async () => {
+    open('/fee-checker');
+    await screen.findByText('Enter both amounts to see the fee.');
+    type('They received', '768');
+    const line = () => document.querySelector('.fee-main .fee-day').textContent;
+    expect(line()).toBe(`Based on one rate for ${formatDate(day(0))}, so small fees are approximate.`);
+    type('Rate from', '2026-05-05');
+    await waitFor(() => expect(line()).toBe('Based on one rate for 5 May 2026, so small fees are approximate.'));
+    // An empty date uses the newest rates, which come with their own
+    type('Rate from', '');
+    await waitFor(() => expect(line()).toBe('Based on one rate for 29 Dec 2026, so small fees are approximate.'));
+  });
+
   test('a past date without rates', async () => {
     answers.historical = url => (url.includes('2026-05-05') ? reply({ error: 'No data available' }, 404) : reply(LIVE));
     open('/fee-checker');
     await screen.findByText('Enter both amounts to see the fee.');
     type('Rate from', '2026-05-05');
     expect(await screen.findByText(/We don’t have rates for 5 May 2026/)).toBeInTheDocument();
-    userEvent.click(screen.getByRole('button', { name: 'Use live rates' }));
+    userEvent.click(screen.getByRole('button', { name: 'Use today’s rate' }));
     expect(screen.getByLabelText('Rate from')).toHaveFocus();
     expect(await screen.findByText('Enter both amounts to see the fee.')).toBeInTheDocument();
   });
