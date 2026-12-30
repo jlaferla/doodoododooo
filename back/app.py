@@ -3,6 +3,7 @@ from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
+import calendar
 import json
 import logging
 import re
@@ -55,13 +56,41 @@ POLL_SECONDS = 7200  # update every 2 hours
 # The growing gaps keep a long outage within the provider's 1,500 requests a month.
 RETRY_SECONDS = [300, 600, 1200, 2400, 4800]
 BOOT_RATES_SECONDS = 15  # longest that startup waits for the first update
+BOOT_CHECK_SECONDS = 60  # longest that the first store waits for the first comparison
 BOOT_DATABASE_SECONDS = 15  # and then for the database
 
-exchange_data = {}
+# The backup, used while the main provider's rates are missing or late. It needs no key.
+# Once a day its rates are also compared with the main provider's.
+BACKUP_API_URL = "https://api.frankfurter.dev/v2/rates?base=USD"
+BACKUP_NAME = "Frankfurter"
+BACKUP_ROW_DAYS = 7  # each currency has its own date; older ones are left out
+# The backup also has cryptocurrencies, metals and retired codes. Only these are used: the codes in
+# front/src/currencyMapping.json, without the ones front/src/fx.js leaves out of tables or charts.
+BACKUP_CURRENCIES = frozenset("""
+    AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD
+    CDF CHF CLP CNH CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP
+    GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KRW KWD KYD
+    KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO
+    NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE
+    SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST
+    XAF XCD XCG XOF XPF YER ZAR ZMW ZWG
+""".split())
+# Rates are for midnight UTC, so this is noon the day after: the next ones are then 12 hours overdue
+LATE_SECONDS = 36 * 3600
+CHECK_SECONDS = 86400  # compare with new backup rates this often
+CHECK_VALID_SECONDS = 3 * 86400  # and keep using the last ones for this long when that fails
+WRONG_RATIO = 1.5  # a currency whose two rates are further apart than this is left out
+NOTABLE_RATIO = 1.05  # further apart than this is only logged
+MAX_WRONG = 5  # with more than this many, there is no telling which source is wrong
+
+exchange_data = {}  # the main provider's last good reply; the only rates that are ever stored
+backup_data = {}    # the backup's rates in the same shape
+_backup_fetched = 0  # when backup_data was downloaded
 _rates_date = None   # the day exchange_data is for
 _stored_date = None  # the day last written to the database by this process
-_rates_lock = threading.Lock()  # held while exchange_data and _rates_date change together
+_rates_lock = threading.Lock()  # held while rates and their date or download time change together
 _first_update_tried = threading.Event()
+_first_check_tried = threading.Event()
 
 # Request details stay out of the logs, whatever logging is configured elsewhere
 logging.getLogger("urllib3").setLevel(logging.CRITICAL + 1)
@@ -90,6 +119,7 @@ DB_REPLY_SECONDS = 12  # give up on a server that hasn't answered at all
 
 _pool = None
 _table_ready = False
+_database_tried = threading.Event()  # set once startup has tried to connect
 _db_slots = threading.BoundedSemaphore(DB_POOL_MAX)
 
 
@@ -211,10 +241,13 @@ def init_db():
 
 
 def save_rates():
-    """Write the rates in memory to Postgres. Repeats for the same date update the same rows."""
+    """
+    Write the main provider's rates in memory to Postgres. Repeats for the same date update the
+    same rows. The backup's rates are never stored, so that history comes from one source.
+    """
     global _stored_date, _table_ready
-    with _rates_lock:
-        rates, rate_date = exchange_data["conversion_rates"], _rates_date
+    payload, rate_date, _ = choose_rates(for_store=True)
+    rates = payload["conversion_rates"]
 
     with db_connection() as conn:
         cur = conn.cursor()
@@ -332,10 +365,10 @@ def provider_session():
             sockets.clear()
 
 
-def download_rates():
-    """Call the provider once and return its JSON."""
+def download_rates(url=None):
+    """Call a provider once, the main one unless told otherwise, and return its JSON."""
     with provider_session() as session:
-        with session.get(EXCHANGE_API_URL, timeout=PROVIDER_TIMEOUT,
+        with session.get(url or EXCHANGE_API_URL, timeout=PROVIDER_TIMEOUT,
                          allow_redirects=False, stream=True) as response:
             if response.status_code != 200:
                 raise RatesUnavailable(f"HTTP {response.status_code}")
@@ -397,9 +430,121 @@ def fetch_rates():
         exchange_data, _rates_date = payload, rates_date
 
 
+def convert_backup(rows):
+    """Turn the backup's reply, a list with one row per currency, into the main provider's shape."""
+    if not isinstance(rows, list):
+        raise RatesUnavailable("no rates in reply")
+    today = utc_today()
+    # Tomorrow is allowed, as it has already begun in some countries
+    oldest, newest = ((today + timedelta(days=days)).isoformat() for days in (-BACKUP_ROW_DAYS, 1))
+    latest = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("base") != "USD":
+            continue
+        code, date, rate = row.get("quote"), row.get("date"), row.get("rate")
+        if not isinstance(code, str) or code not in BACKUP_CURRENCIES or not is_valid_rate(code, rate):
+            continue
+        if not isinstance(date, str) or not is_valid_date(date) or not oldest <= date <= newest:
+            continue
+        if code not in latest or date > latest[code][0]:
+            latest[code] = date, rate
+    if not latest:
+        raise RatesUnavailable("rates are incomplete")
+
+    # The middle date: at least half of the rates are this new
+    dates = sorted(date for date, _ in latest.values())
+    middle = datetime.strptime(dates[(len(dates) - 1) // 2], "%Y-%m-%d")
+    updated = min(calendar.timegm(middle.timetuple()), int(time.time()))
+    return {
+        "result": "success",
+        "source": BACKUP_NAME,
+        "base_code": "USD",
+        "time_last_update_unix": updated,
+        "time_last_update_utc": datetime.utcfromtimestamp(updated).strftime("%a, %d %b %Y %H:%M:%S +0000"),
+        "conversion_rates": {code: rate for code, (_, rate) in latest.items()},
+    }
+
+
+def updated_time(payload, day):
+    """When the rates were updated, or the start of `day` if the reply didn't say."""
+    return payload.get("time_last_update_unix") or calendar.timegm(day.timetuple())
+
+
+def is_late(payload, day):
+    """Whether the main provider's rates are missing, or so old that new ones are well overdue."""
+    return not payload or time.time() - updated_time(payload, day) > LATE_SECONDS
+
+
+def update_backup():
+    """Download the backup's rates if it's time: once a day, or every POLL_SECONDS while needed."""
+    global backup_data, _backup_fetched
+    with _rates_lock:
+        late = is_late(exchange_data, _rates_date)
+    if backup_data and time.time() - _backup_fetched < (POLL_SECONDS if late else CHECK_SECONDS):
+        return
+    payload, _ = check_rates(convert_backup(download_rates(BACKUP_API_URL)))
+    with _rates_lock:
+        backup_data, _backup_fetched = payload, time.time()
+
+
+def compare_rates(payload, other):
+    """
+    Return payload without the currencies whose rates in the two replies are too far apart, and
+    a note for the log. Returns None and a note if that is too much to blame on single rates.
+    """
+    rates, others = payload["conversion_rates"], other["conversion_rates"]
+    ratios = {code: max(rate / others[code], others[code] / rate)
+              for code, rate in sorted(rates.items()) if code in others}
+    wrong = [code for code, ratio in ratios.items() if ratio > WRONG_RATIO]
+    notable = [code for code, ratio in ratios.items() if NOTABLE_RATIO < ratio <= WRONG_RATIO]
+    if len(wrong) > MAX_WRONG or {"USD", "EUR", "GBP"} & set(wrong):
+        return None, f" Comparison ignored: {len(wrong)} are far apart, such as {', '.join(wrong[:10])}."
+    note = ""
+    if wrong:
+        payload = {**payload, "conversion_rates": {c: rate for c, rate in rates.items() if c not in wrong}}
+        note += f" Left out, as the two sources are far apart: {', '.join(wrong)}."
+    if notable:
+        note += f" More than 5% apart: {', '.join(notable)}."
+    return payload, note
+
+
+def choose_rates(for_store=False):
+    """
+    Return the rates to use, the day of the main provider's rates, and a note for the log.
+    The backup's are used only while the main provider's are missing, or both late and no newer.
+    """
+    with _rates_lock:
+        main, day, backup, fetched = exchange_data, _rates_date, backup_data, _backup_fetched
+    if not backup:
+        return main, day, ""
+    # A backup date covers that whole day; the main provider's rates are from the start of theirs
+    backup_wins = is_late(main, day) and (
+        not main or backup["time_last_update_unix"] + 86400 > updated_time(main, day))
+    if backup_wins and not for_store:
+        payload, other = backup, main
+    else:
+        payload, other = main, backup if time.time() - fetched < CHECK_VALID_SECONDS else None
+    if not payload or not other:
+        return payload, day, ""
+    try:
+        compared, note = compare_rates(payload, other)
+    except Exception as e:  # the comparison must never keep rates from being served
+        compared, note = None, f" Comparison failed: {describe_error(e)}."
+    return compared or main, day, note
+
+
+def describe_choice():
+    """One line for the log: which rates are in use, and what the comparison found."""
+    payload, _, note = choose_rates()
+    if not payload:
+        return "No rates to serve yet."
+    return f"Serving {len(payload['conversion_rates'])} rates from {payload.get('source', 'ExchangeRate-API')}.{note}"
+
+
 def update_exchange_rates():
     """Keep the rates in memory up to date, forever. The first update happens straight away."""
     failures = 0
+    described = None
     while True:
         try:
             fetch_rates()
@@ -410,7 +555,17 @@ def update_exchange_rates():
             delay = RETRY_SECONDS[failures] if failures < len(RETRY_SECONDS) else POLL_SECONDS
             failures += 1
             print(f"Exchange rate update failed: {describe_error(e)}. Next try in {delay // 60} minutes.")
+        if exchange_data:
+            _first_update_tried.set()  # startup doesn't wait for the comparison
+        try:
+            update_backup()
+        except Exception as e:
+            print("Backup rates update failed:", describe_error(e))
+        if (description := describe_choice()) != described:
+            print(description)
+            described = description
         _first_update_tried.set()
+        _first_check_tried.set()
         time.sleep(delay)
 
 
@@ -431,9 +586,10 @@ def is_valid_date(value):
 
 @app.route('/rates', methods=['GET'])
 def get_rates():
-    if not exchange_data:
+    payload, _, _ = choose_rates()
+    if not payload:
         return jsonify({"error": "Exchange rate data is not yet available."}), 503
-    return jsonify(exchange_data)
+    return jsonify(payload)
 
 
 @app.route('/rates/historical', methods=['GET'])
@@ -557,7 +713,8 @@ def get_history():
 usage_totals = usage.register(
     app, limiter, db_connection, describe_error,
     now=lambda: datetime.utcfromtimestamp(time.time()),
-    known_codes=lambda: exchange_data.get("conversion_rates", {}),
+    # Includes currencies the comparison leaves out: their own pages still work
+    known_codes=lambda: (exchange_data or backup_data).get("conversion_rates", {}),
 )
 
 
@@ -568,7 +725,10 @@ usage_totals = usage.register(
 def prepare_database():
     init_pool()
     init_db()  # no-op if the table already exists
-    retry_daily_store()  # Store today's rates immediately on boot, from the update just made
+    _database_tried.set()
+    # Store today's rates on boot, from the update just made and once they have been compared
+    _first_check_tried.wait(BOOT_CHECK_SECONDS)
+    retry_daily_store()
 
 
 if __name__ == '__main__':
@@ -581,7 +741,7 @@ if __name__ == '__main__':
         # In a thread for the same reason
         database = threading.Thread(target=prepare_database, daemon=True)
         database.start()
-        database.join(BOOT_DATABASE_SECONDS)
+        _database_tried.wait(BOOT_DATABASE_SECONDS)
 
         # Schedule daily storage at midnight UTC, with hourly retries that do nothing
         # once today's rates are stored. A late start still counts.

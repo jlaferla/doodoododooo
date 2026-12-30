@@ -150,7 +150,10 @@ def setup(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     monkeypatch.setattr(backend, "EXCHANGE_API_URL", PROVIDER_URL)
+    monkeypatch.setattr(backend, "BACKUP_API_URL", "http://127.0.0.1:1/backup", raising=False)
     monkeypatch.setattr(backend, "exchange_data", {})
+    monkeypatch.setattr(backend, "backup_data", {}, raising=False)
+    monkeypatch.setattr(backend, "_backup_fetched", 0, raising=False)
     monkeypatch.setattr(backend, "_pool", None)
     monkeypatch.setattr(backend, "_rates_date", None, raising=False)
     monkeypatch.setattr(backend, "_stored_date", None, raising=False)
@@ -171,10 +174,16 @@ def client():
     return backend.app.test_client()
 
 
-def use(monkeypatch, *outcomes):
+def use(monkeypatch, *outcomes, backup=(requests.ConnectionError("backup is down"),)):
+    """Outcomes for the main provider, and separately for the backup, which is down by default."""
     provider = Provider(*outcomes)
-    monkeypatch.setattr(requests, "get", provider.get)
-    monkeypatch.setattr(requests.Session, "get", lambda _, url, **kwargs: provider.get(url, **kwargs))
+    provider.backup = Provider(*backup)
+
+    def get(url, **kwargs):
+        return (provider if "/v6/" in url else provider.backup).get(url, **kwargs)
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(requests.Session, "get", lambda _, url, **kwargs: get(url, **kwargs))
     return provider
 
 
@@ -622,6 +631,8 @@ class Boot:
     def run(self):
         self.app = runpy.run_path(os.path.join(os.path.dirname(backend.__file__), "app.py"),
                                   run_name="__main__")
+        # Running app.py again put its own copy in place, which later tests can't adjust
+        psycopg2.extensions.set_wait_callback(backend.wait_for_database)
         assert len(self.served) == 1
 
     def sleep(self, seconds):
@@ -632,8 +643,14 @@ class Boot:
         assert self.resume.wait(10)
         self.resume.clear()
 
+    def first_store(self):
+        """Wait for the store at startup, which follows the first update."""
+        self.app["database"].join(10)
+        assert not self.app["database"].is_alive()
+
     def next_update(self):
         assert self.paused.wait(10)
+        self.first_store()
         self.paused.clear()
         self.resume.set()
         assert self.paused.wait(10)
@@ -647,6 +664,7 @@ def test_boot_makes_one_call_and_stores(monkeypatch, db, stored):
     boot = Boot(monkeypatch)
     boot.run()
     assert boot.paused.wait(10)
+    boot.first_store()
     assert boot.get("/rates").get_json() == GOOD
     assert stored == GOOD_ROWS
     assert len(provider.calls) == 1
