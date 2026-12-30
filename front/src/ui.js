@@ -36,10 +36,11 @@ export const Field = ({ id, label, className = '', children }) => (
   </div>
 );
 
-// Text field whose type shrinks when a long number would not fit
-export const NumberInput = ({ ref, value, ...props }) => (
-  <span className="number" style={{ '--em': inputWidth(value) || 1 }}>
+// Text field whose type shrinks when a long number would not fit. `code` is a currency to show at its end.
+export const NumberInput = ({ ref, value, code, ...props }) => (
+  <span className={`number${code ? ' has-code' : ''}`} style={{ '--em': inputWidth(value) || 1 }}>
     <input ref={ref} className="input" type="text" inputMode="decimal" autoComplete="off" placeholder="0" value={value} {...props} />
+    {code && <span className="number-code" aria-hidden="true">{code}</span>}
   </span>
 );
 

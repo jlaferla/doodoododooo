@@ -23,13 +23,13 @@ const Row = ({ label, note, children }) => (
 );
 
 // What the transfer cost altogether, once the visitor has added a fee
-function Total({ cost, otherFees, from }) {
+function Total({ cost, transferFee, from }) {
   const { rateCost, total, paid, pct } = cost;
   const money = value => <span className="nowrap">{formatAmount(Math.abs(value), from)} {from}</span>;
   return (
     <dl className="fee-total">
       {rateCost < 0 && <Row label="Gained on the rate">{money(rateCost)}</Row>}
-      <Row label="Other fees">{money(otherFees)}</Row>
+      <Row label="Transfer fee">{money(transferFee)}</Row>
       <Row label={total < 0 ? 'Total in your favour' : 'Total cost'} note={<>{Math.abs(pct).toFixed(2)}% of the {money(paid)} you paid</>}>
         <strong>{money(total)}</strong>
       </Row>
@@ -37,11 +37,11 @@ function Total({ cost, otherFees, from }) {
   );
 }
 
-function Result({ result, sent, received, otherFees, from, to }) {
+function Result({ result, sent, received, transferFee, from, to }) {
   const { marginPct, costSent } = result;
   const { heading, verdict, amount, isCost } = describeFee(result, to);
   const amountT  = `${formatAmount(amount, to)} ${to}`;
-  const cost     = totalCost(result, { sent, otherFees, from, to });
+  const cost     = totalCost(result, { sent, transferFee, from, to });
   const position = Math.min(Math.max(marginPct, 0), 10) * 10; // 0–10% fills the scale
 
   return (
@@ -60,7 +60,7 @@ function Result({ result, sent, received, otherFees, from, to }) {
         <div className="scale-ticks" aria-hidden="true">
           <span>0%</span><span>1%</span><span>3%</span><span>5%</span><span>10%+</span>
         </div>
-        {cost && <Total cost={cost} otherFees={otherFees} from={from} />}
+        {cost && <Total cost={cost} transferFee={transferFee} from={from} />}
         <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" />
       </section>
 
@@ -111,7 +111,7 @@ export default function MarginCalculator() {
 
   const sent     = parseFloat(sendAmount);
   const received = parseFloat(recvAmount);
-  const otherFees = parseFloat(feeAmount);
+  const transferFee = parseFloat(feeAmount);
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
   const dayText  = date ? formatDate(date) : 'today';
@@ -119,26 +119,28 @@ export default function MarginCalculator() {
   // Rounding can leave a tiny negative fee, which the result shows as no fee
   const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
   useTrackResult('fee_check',
-    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today, other_fees: otherFees > 0 },
+    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today, other_fees: transferFee > 0 },
     `${sendCurrency}-${recvCurrency} ${band}`,
     [sendAmount, sendCurrency, recvAmount, recvCurrency, date, feeAmount].join());
 
   return (
     <>
       <Band title="Fee checker" big={<BigLine parts={['What', 'did', 'that', 'transfer', 'really', 'cost?']} />}>
-        <div className="fields fee-fields">
-          <Field id="sent" label="You sent" className="amount">
+        <div className="fee-fields">
+          <Field id="sent" label="You sent">
             <AmountInput id="sent" value={sendAmount} onChange={setSendAmount} dp={minorUnits(sendCurrency)} />
           </Field>
-          <Field id="sent-currency" label="Currency sent" className="pick">
+          <Field id="sent-currency" label={<>Currency<span className="more"> sent</span></>}>
             <CurrencyDropdown id="sent-currency" value={sendCurrency} onChange={changeSend} codes={codes} />
           </Field>
+          <Field id="transfer-fee" label={<>Transfer fee <span className="optional">(optional)</span><span className="sr-only"> in {sendCurrency}</span></>}>
+            <AmountInput id="transfer-fee" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} code={sendCurrency} />
+          </Field>
           <SwapButton onClick={swap} />
-          <span className="row-break" />
-          <Field id="received" label="They received" className="amount">
+          <Field id="received" label="They received">
             <AmountInput id="received" value={recvAmount} onChange={setRecvAmount} dp={minorUnits(recvCurrency)} />
           </Field>
-          <Field id="received-currency" label="Currency received" className="pick pick-long">
+          <Field id="received-currency" label={<>Currency<span className="more"> received</span></>}>
             <CurrencyDropdown id="received-currency" value={recvCurrency} onChange={changeRecv} codes={codes} />
           </Field>
           <Field id="rate-date" label="Rate from" className="day">
@@ -152,12 +154,6 @@ export default function MarginCalculator() {
             <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
           </p>
         )}
-        <div className="fee-other">
-          <Field id="other-fees" label="Other fees paid" className="amount">
-            <AmountInput id="other-fees" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} aria-describedby="other-fees-hint" />
-          </Field>
-          <p id="other-fees-hint">Optional, in {sendCurrency}. Only fees on top of the amount you sent.</p>
-        </div>
       </Band>
 
       <main className="page">
@@ -168,7 +164,7 @@ export default function MarginCalculator() {
         {status === 'ready' && (missing
           ? <p className="status" role="status">We don’t have a rate for {currencyName(missing)} on this date. Please choose another currency or date.</p>
           : result
-            ? <Result result={result} sent={sent} received={received} otherFees={otherFees} from={sendCurrency} to={recvCurrency} />
+            ? <Result result={result} sent={sent} received={received} transferFee={transferFee} from={sendCurrency} to={recvCurrency} />
             : <p className="status">Enter both amounts to see the fee.</p>)}
 
         <p className="fee-info muted">

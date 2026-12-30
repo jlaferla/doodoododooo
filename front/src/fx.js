@@ -129,11 +129,11 @@ const shown = (value, code) => Number(formatAmount(value, code).replace(/,/g, ''
 
 // The rate and the fees paid on top of `sent`, in the currency sent. Below zero, the visitor came out ahead.
 // `from` and `to` are the currency codes. Null without a fee.
-export function totalCost({ costReceived, costSent }, { sent, otherFees, from, to }) {
-  if (!(otherFees > 0)) return null;
+export function totalCost({ costReceived, costSent }, { sent, transferFee, from, to }) {
+  if (!(transferFee > 0)) return null;
   const rateCost = Math.abs(costReceived) > smallest(to) ? shown(costSent, from) : 0; // as in describeFee
-  const total = shown(rateCost + otherFees, from);
-  const paid = sent + otherFees;
+  const total = shown(rateCost + transferFee, from);
+  const paid = sent + transferFee;
   return { rateCost, total, paid, pct: (total / paid) * 100 };
 }
 

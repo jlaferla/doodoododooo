@@ -328,11 +328,11 @@ describe('events', () => {
     await visit('/fee-checker');
     // 1,000 GBP is 1,066.67 EUR at mid-market. A pair no other test here checks.
     pick('Currency sent', 'GBP');
-    type('Other fees paid', '43.21');
+    type(/^Transfer fee/, '43.21');
     type('They received', '1000');
     await settle(3000);
     expect(events('fee_check')).toEqual([{ from: 'GBP', to: 'EUR', fee_band: 'Expensive', past_date: false, other_fees: true }]);
-    type('Other fees paid', '43210'); // still the same check
+    type(/^Transfer fee/, '43210'); // still the same check
     await settle(3000);
     expect(events('fee_check')).toHaveLength(1);
     window.dispatchEvent(new Event('pagehide'));
@@ -341,7 +341,7 @@ describe('events', () => {
     expect(own).toContain('["check","GBP-EUR"],["fee_band","Expensive"]');
     const urls = global.fetch.mock.calls.map(([url]) => url).join();
     // 43.21; the total is 62.50 + 43.21 = 105.71 of 1,043.21, 10.13%
-    expect([own, urls, window.location.href, JSON.stringify(hits())].join()).not.toMatch(/43[.,]?21|105[.,]?71|10[.,]13|other-fees/);
+    expect([own, urls, window.location.href, JSON.stringify(hits())].join()).not.toMatch(/43[.,]?21|105[.,]?71|10[.,]13|transfer-fee/);
   });
 
   test('partner_click, without touching the links', async () => {

@@ -99,8 +99,8 @@ describe('checkFee', () => {
 });
 
 describe('totalCost', () => {
-  const cost = (midRate, sent, received, otherFees, from = 'USD', to = 'EUR') =>
-    totalCost(checkFee({ midRate, sent, received }), { sent, otherFees, from, to });
+  const cost = (midRate, sent, received, transferFee, from = 'USD', to = 'EUR') =>
+    totalCost(checkFee({ midRate, sent, received }), { sent, transferFee, from, to });
   const expectCost = (result, total, paid, pct) => {
     expect(result.total).toBeCloseTo(total, 8);
     expect(result.paid).toBeCloseTo(paid, 8);

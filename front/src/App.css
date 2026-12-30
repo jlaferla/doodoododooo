@@ -153,6 +153,9 @@ a:hover { color: var(--link-hover); }
 }
 .number { --side: 32px; display: block; container-type: inline-size; }
 .number .input { font-size: 21px; font-size: max(14px, min(21px, calc((100cqw - var(--side)) / var(--em)))); }
+.number.has-code { --side: 84px; position: relative; }
+.has-code .input { padding-right: 60px; }
+.number-code { position: absolute; right: 16px; top: 0; line-height: 56px; color: #475569; font-size: 17px; pointer-events: none; }
 .input::placeholder { color: #64748b; opacity: 1; }
 [data-theme="light"] .band .input:focus-visible { outline-color: var(--accent); }
 
@@ -161,6 +164,7 @@ a:hover { color: var(--link-hover); }
 .page h2, .page h3 { font: 600 34px/1.1 var(--display); overflow-wrap: anywhere; }
 .muted { color: var(--text-2); }
 .small { font-size: 15px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nowrap { white-space: nowrap; }
 .card {
   min-width: 0; padding: 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
@@ -252,6 +256,9 @@ img.flag { box-shadow: 0 0 0 1px rgba(127, 127, 127, .55); }
   .convert-fields .field.pick { flex-basis: 90px; }
   .number { --side: 24px; }
   .number .input { padding-inline: 10px; }
+  .number.has-code { --side: 62px; }
+  .has-code .input { padding-right: 48px; font-size: max(11px, min(21px, calc((100cqw - var(--side)) / var(--em)))); }
+  .number-code { right: 12px; font-size: 15px; }
 }
 @media (max-width: 380px) {
   .site-nav { gap: 0; justify-content: space-between; font-size: 14px; }
