@@ -19,10 +19,11 @@ const WISE_LINK   = 'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:110
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
-function Result({ result, received, to, ...rest }) {
+function Result({ result, received, to, rateDay, ...rest }) {
   return (
     <div className="fee">
       <HiddenFee live {...{ result, to, ...rest }}>
+        <p className="fee-day">Based on one rate for {rateDay || 'the day'}, so small fees are approximate.</p>
         <WiseBanner placement="fee_checker_banner" href={WISE_LINK} alt="Wise" />
       </HiddenFee>
 
@@ -76,7 +77,8 @@ export default function MarginCalculator() {
   const transferFee = parseFloat(feeAmount);
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
-  const dayText  = date ? formatDate(date) : 'today';
+  const rateDay  = formatDate(date || data?.time_last_update_utc); // with the date box empty, the newest rates' own date
+  const dayText  = rateDay || 'today';
 
   // Rounding can leave a tiny negative fee, which the result shows as no fee
   const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
@@ -100,7 +102,7 @@ export default function MarginCalculator() {
         {date !== today && (
           <p className="band-note fee-past">
             Using the mid-market rate from {dayText}.
-            <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
+            <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use today’s rate</button>
           </p>
         )}
       </Band>
@@ -113,14 +115,14 @@ export default function MarginCalculator() {
         {status === 'ready' && (missing
           ? <p className="status" role="status">We don’t have a rate for {currencyName(missing)} on this date. Please choose another currency or date.</p>
           : result
-            ? <Result result={result} sent={sent} received={received} transferFee={transferFee} from={sendCurrency} to={recvCurrency} />
+            ? <Result result={result} rateDay={rateDay} sent={sent} received={received} transferFee={transferFee} from={sendCurrency} to={recvCurrency} />
             : <p className="status">Enter both amounts to see the fee.</p>)}
 
         <p className="fee-info muted">
           <strong>What is an FX fee?</strong> Banks and money transfer providers rarely exchange currency at the
           mid-market rate. They apply a hidden markup - the margin - which is how they profit on every transaction.
           A fee under 1% is excellent; 1-3% is typical retail; above 5% is expensive.
-          This tool uses live mid-market rates to reveal the true cost buried in your quote.
+          This tool compares the rate you got with the mid-market rate for the day.
         </p>
         <p className="fee-guide">
           <Link to="/blog/how-to-check-what-your-bank-charged-international-transfer">How to check what your bank charged on a transfer abroad</Link>

@@ -6,7 +6,7 @@ function About() {
     <LegalPage title="About FX Ping" updated="Last updated December 2026">
       <h2>What is FX Ping?</h2>
       <p>
-        FX Ping is a free currency converter and FX margin calculator. It lets you check live
+        FX Ping is a free currency converter and FX margin calculator. It lets you check daily
         exchange rates across 150+ currencies, apply a custom margin to see the real cost of
         a conversion, and view historical rate charts going back up to a year.
       </p>
@@ -21,7 +21,7 @@ function About() {
 
       <h2>Data sources</h2>
       <p>
-        Live exchange rates are provided by{' '}
+        Exchange rates are provided by{' '}
         <a href="https://www.exchangerate-api.com/product/our-exchange-rate-data" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a>,
         which blends data from 30+ central banks and commercial forex marketplaces into a single
         indicative mid-market rate, updated daily on the free plan. If its updates stop, we use

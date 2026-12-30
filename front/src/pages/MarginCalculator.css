@@ -45,6 +45,7 @@
 .fee-total .fee-row { flex-wrap: wrap; gap: 0 16px; }
 .fee-total dd { margin-left: auto; }
 .fee-total .fee-share { flex-basis: 100%; font-weight: 400; color: var(--text-2); }
+.fee-day { font-size: 15px; color: var(--text-2); }
 .fee-main .wise { margin-top: 14px; }
 
 .fee-card { flex: 1 1 300px; align-self: flex-start; padding-top: 24px; display: flex; flex-direction: column; gap: 14px; }

@@ -11,7 +11,7 @@ const MAX_DESCRIPTION = 155;
 const BRAND = ' | FX Ping';
 
 // The same as in public/index.html
-export const KEYWORDS = 'currency converter, live exchange rates, FX margin calculator, foreign exchange, travel money, forex rates';
+export const KEYWORDS = 'currency converter, daily exchange rates, FX margin calculator, foreign exchange, travel money, forex rates';
 
 // The first option that is short enough, or else the last
 const fit = (max, options) => options.find(text => text.length <= max) || options[options.length - 1];
@@ -49,7 +49,7 @@ const FEE_CHECKER = {
 
 const FIXED = {
   '/': {
-    title: 'FX Ping - Free Currency Converter | Live Exchange Rates',
+    title: 'FX Ping - Free Currency Converter | Daily Exchange Rates',
     description: 'Free currency converter for 150+ currencies. See the mid-market rate, updated once a day, add a margin and compare the result across currencies.',
   },
   '/rates': {
