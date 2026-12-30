@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
@@ -411,6 +411,140 @@ describe('fee checker', () => {
   });
 });
 
+describe('fee checker on dates before our own history', () => {
+  const OLD = { USD: 1, EUR: 0.89216, GBP: 0.755, JPY: 108.84, KWD: 0.3029 };
+  const old = (date, rates = OLD, days = {}) => Object.entries(rates).map(([quote, rate]) => ({ date: days[quote] || date, base: 'USD', quote, rate }));
+  const dateIn = url => new URL(url).searchParams.get('date');
+  const calls  = part => global.fetch.mock.calls.map(([url]) => url).filter(url => url.includes(part));
+  const line   = () => document.querySelector('.fee-day')?.textContent;
+  const note   = () => document.querySelector('.fee-past').textContent;
+  const shown  = () => ['.fee-big', '.fee-verdict'].map(part => document.querySelector(part).textContent);
+  const pick   = (label, code) => {
+    userEvent.click(screen.getByLabelText(label, { selector: 'button' }));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: code } });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+  };
+  const start = async (date, received = '870') => {
+    open('/fee-checker');
+    await screen.findByText('Enter both amounts to see the fee.');
+    type('They received', received);
+    type('Rate from', date);
+  };
+  beforeEach(() => { answers.chart = url => reply(old(dateIn(url))); });
+
+  test('USD to EUR, USD to JPY and GBP to KWD on 1 January 2020', async () => {
+    await start('2020-01-01');
+    // 1,000 × 0.89216 = 892.16; 870 arrived: 22.16 short, 2.48%, or 24.84 USD
+    await waitFor(() => expect(line()).toBe('Based on Frankfurter’s rate for 1 Jan 2020, so small fees are approximate.'));
+    expect(shown()).toEqual(['22.16 EUR', '2.48%. Typical retail (≈ 24.84 USD)']);
+    expect(note()).toContain('Using the mid-market rate from 1 Jan 2020.');
+    // 1,000 × 108.84 = 108,840; 105,000 arrived: 3,840 short, 3.53%, or 35.28 USD
+    pick('Currency received', 'JPY');
+    type('They received', '105000');
+    expect(shown()).toEqual(['3,840 JPY', '3.53%. Above average (≈ 35.28 USD)']);
+    // 1,000 × 0.3029 / 0.755 = 401.192; 390 arrived: 11.192 short, 2.79%, or 27.90 GBP
+    pick('Currency sent', 'GBP');
+    pick('Currency received', 'KWD');
+    type('They received', '390');
+    expect(shown()).toEqual(['11.192 KWD', '2.79%. Typical retail (≈ 27.90 GBP)']);
+    expect(calls('frankfurter')).toEqual(['https://api.frankfurter.dev/v2/rates?base=USD&date=2020-01-01']);
+    expect(calls('date=2020')).toHaveLength(1); // so our own API was not asked
+  });
+
+  test('7 March 2026 comes from Frankfurter, 8 March from our own history', async () => {
+    await start('2026-03-07');
+    await waitFor(() => expect(line()).toBe('Based on Frankfurter’s rate for 7 Mar 2026, so small fees are approximate.'));
+    expect(calls('/rates/historical?date=2026-03')).toEqual([]);
+    type('Rate from', '2026-03-08');
+    await waitFor(() => expect(line()).toBe('Based on one rate for 8 Mar 2026, so small fees are approximate.'));
+    expect(calls('/rates/historical?date=2026-03')).toHaveLength(1);
+    expect(calls('frankfurter')).toHaveLength(1);
+  });
+
+  test('says when a rate is from before the chosen day', async () => {
+    answers.chart = url => reply(old(dateIn(url), OLD, { EUR: '2024-05-10', JPY: '2024-05-10' }));
+    await start('2024-05-12');
+    await waitFor(() => expect(line()).toBe('Based on Frankfurter’s rate for 10 May 2024, the last one before your date, so small fees are approximate.'));
+    expect(note()).toContain('Using the mid-market rate from 10 May 2024.');
+    pick('Currency sent', 'JPY'); // both from the same earlier day
+    expect(line()).toBe('Based on Frankfurter’s rate for 10 May 2024, the last one before your date, so small fees are approximate.');
+    pick('Currency sent', 'GBP');
+    expect(line()).toBe('Based on Frankfurter’s rates for 10 May 2024 and 12 May 2024, so small fees are approximate.');
+    expect(note()).toContain('Using the mid-market rates from 10 May 2024 and 12 May 2024.');
+  });
+
+  test('a currency without a rate that day, or only one in its old unit, has no result', async () => {
+    answers.chart = url => reply(old(dateIn(url), { EUR: 0.86, VES: 4070263, SYP: 2512, ZWG: 26, BTC: 0.00002 }));
+    await start('2021-09-30');
+    await waitFor(() => expect(line()).toBeTruthy());
+    userEvent.click(screen.getByLabelText('Currency sent', { selector: 'button' }));
+    expect(screen.getAllByRole('option').map(option => option.id.slice(-3))).toEqual(['USD', 'EUR']);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    type('Rate from', '2026-05-05');
+    await waitFor(() => expect(line()).toContain('5 May 2026'));
+    pick('Currency received', 'KWD');
+    type('Rate from', '2021-09-30');
+    expect(await screen.findByText('We don’t have a rate for Kuwaiti dinar on this date. Please choose another currency or date.')).toBeInTheDocument();
+    expect(note()).toBe('Use today’s rate');
+    expect(document.querySelector('.fee')).toBeNull();
+  });
+
+  test.each([
+    ['no rows', () => reply([]), /^We don’t have rates for 12 May 2024\./],
+    ['not found', () => reply({}, 404), /^We don’t have rates for 12 May 2024\./],
+    ['no connection', () => Promise.reject(new TypeError('Failed to fetch')), /^We couldn’t load the exchange rates\./],
+    ['a server error', () => badJSON(500), /^We couldn’t load the exchange rates\./],
+    ['not JSON', () => badJSON(200), /^We couldn’t load the exchange rates\./],
+    ['another shape', () => reply({ rates: { EUR: 0.9 } }), /^We couldn’t load the exchange rates\./],
+    ['no usable rows', () => reply([{ date: '2024-05-12', base: 'USD', quote: 'EUR', rate: null }]), /^We couldn’t load the exchange rates\./],
+  ])('%s: a message and another try, never another day’s rates', async (_, answer, message) => {
+    answers.chart = answer;
+    await start('2024-05-12');
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(document.querySelector('.fee')).toBeNull();
+    expect(note()).toBe('Use today’s rate');
+    answers.chart = url => reply(old(dateIn(url)));
+    userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(line()).toContain('12 May 2024'));
+  });
+
+  test('a late reply for another day is ignored', async () => {
+    const waiting = {};
+    answers.chart = url => new Promise(resolve => { waiting[dateIn(url)] = rate => resolve(reply(old(dateIn(url), { EUR: rate }))); });
+    await start('2024-05-12');
+    type('Rate from', '2023-05-12');
+    await act(async () => { waiting['2024-05-12'](0.5); });
+    expect(document.querySelector('.fee')).toBeNull();
+    await act(async () => { waiting['2023-05-12'](0.9); });
+    expect(line()).toContain('12 May 2023');
+    expect(shown()[0]).toBe('30.00 EUR'); // 900 - 870
+  });
+
+  test('a day outside the limits, or one that does not exist, asks for another and loads nothing', async () => {
+    await start(day(0));
+    await waitFor(() => expect(line()).toBeTruthy());
+    const before = global.fetch.mock.calls.length;
+    const message = `Please choose a date from 1 Jan 2020 to ${formatDate(day(0))}.`;
+    const box = screen.getByLabelText('Rate from');
+    expect([box.min, box.max]).toEqual(['2020-01-01', day(0)]);
+    ['2019-12-31', '0002-05-12', day(-1)].forEach(date => {
+      type('Rate from', date);
+      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(note()).toBe('Use today’s rate');
+      expect(document.querySelector('.fee')).toBeNull();
+    });
+    // The browser gives an empty value for 31 February, as it does for an empty box, but marks it as bad input
+    Object.defineProperty(box, 'validity', { configurable: true, value: { badInput: true } });
+    type('Rate from', '');
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(document.querySelector('.fee')).toBeNull();
+    expect(global.fetch).toHaveBeenCalledTimes(before);
+    delete box.validity;
+    userEvent.click(screen.getByRole('button', { name: 'Use today’s rate' }));
+    await waitFor(() => expect(line()).toContain(formatDate(day(0))));
+  });
+});
+
 describe('charts', () => {
   test('headline, readout, stats and slider', async () => {
     open('/currency/GBP');
@@ -621,7 +755,7 @@ test('rates from the backup, without some currencies', async () => {
   let page = open('/?from=KWD&to=EUR');
   expect(await screen.findByText('We don’t have a rate for Kuwaiti dinar today. Please choose another currency.')).toBeInTheDocument();
   expect(document.querySelector('.footer-sources')).toHaveTextContent(
-    'Rates: ExchangeRate-API, with Frankfurter as backup · Charts: Frankfurter (central banks and other official sources)');
+    'Rates: ExchangeRate-API, with Frankfurter as backup · Charts and older rates: Frankfurter (central banks and other official sources)');
   page.unmount();
   page = open('/rates');
   await screen.findByText('Japanese yen');

@@ -179,8 +179,9 @@ export function sortCodes(codes, { sortBy, order, rates }) {
 const UNCHARTED = ['CLF','CUC','MRO','STD','SVC','VEF'];
 export const CHARTED = Object.keys(currencyMapping).filter(c => !EXCLUDED.includes(c) && !UNCHARTED.includes(c));
 
-// Older rates are in a different unit: Syria dropped two zeros from the pound in January 2026
-const HISTORY_FROM = { SYP: '2026-01-07' };
+// Older rates are in a different unit: Syria dropped two zeros from the pound in January 2026, and Venezuela six
+// from the bolívar in October 2021
+const HISTORY_FROM = { SYP: '2026-01-07', VES: '2021-10-08' };
 
 const isDay = text => {
   const d = new Date(text);
@@ -197,6 +198,19 @@ export function historyPoints(rows, { from, to, start, end }) {
   return [...byDay.values()]
     .filter(p => p.date >= start && p.date <= end && [from, to].every(c => p.date >= (HISTORY_FROM[c] || '')))
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Frankfurter's rows for one day, all against the US dollar, as { rates, days }. A currency without a new rate that day
+// comes with its last one, up to two weeks older, so `days` says which day each rate is from.
+export function ratesOn(rows, date) {
+  if (!Array.isArray(rows)) throw new Error('No rates in the reply');
+  const good = rows
+    .filter(r => r?.base === 'USD' && CHARTED.includes(r.quote) && isNumber(r.rate) && r.rate > 0
+      && isDay(r.date) && r.date <= date && daysBetween(r.date, date) <= 14 && r.date >= (HISTORY_FROM[r.quote] || ''))
+    .sort((a, b) => a.date.localeCompare(b.date)); // the newest one counts
+  if (rows.length && !good.length) throw new Error('No usable rates in the reply');
+  const pick = value => Object.fromEntries(good.map(r => [r.quote, value(r)]));
+  return { rates: { ...pick(r => r.rate), USD: 1 }, days: { ...pick(r => r.date), USD: date } };
 }
 
 // Where the "Charts" link goes: the visitor's currency against the first common one that differs

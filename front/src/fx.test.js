@@ -1,7 +1,7 @@
 import currencyMapping from './currencyMapping.json';
 import {
   CHARTED, EXCLUDED, POPULAR, chartLink, checkFee, cleanPastedAmount, crossRate, describeChange, describeFee, feeBand, formatAmount, formatDate, formatRate,
-  historyPoints, inputWidth, matchesCurrency, pairFrom, plainRate, sortCodes, sourcesDiffer, totalCost, withCommas, withMargin,
+  historyPoints, inputWidth, matchesCurrency, pairFrom, plainRate, ratesOn, sortCodes, sourcesDiffer, totalCost, withCommas, withMargin,
 } from './fx';
 
 // Units of each currency per 1 USD
@@ -258,6 +258,34 @@ describe('historyPoints', () => {
     expect(points(rates.map(([date, rate]) => row(date, rate, 'SYP')), 'USD', 'SYP')).toEqual(kept);
     expect(points(rates.map(([date, rate]) => row(date, 1 / rate, 'USD')), 'SYP', 'USD').map(p => p.date)).toEqual(['2026-01-07', '2026-01-08']);
     expect(points(rates.map(([date, rate]) => row(date, rate)))).toHaveLength(4);
+  });
+});
+
+describe('ratesOn', () => {
+  const row = (quote, rate, date = '2024-05-12', base = 'USD') => ({ date, base, quote, rate });
+
+  test('keeps the rate and its own day, the newest first, for currencies we chart', () => {
+    const rows = [
+      row('EUR', 0.93), row('VND', 25400, '2024-05-10'), row('VND', 25300, '2024-05-09'), row('USD', 1), row('BTC', 0.00002), row('XAU', 0.0004), row('CLF', 0.02),
+      row('GBP', 0), row('JPY', '155'), row('KWD', 0.3, '2024-05-13'), row('AED', 3.67, '2024-04-27'), row('INR', 83, '2024-02-30'), row('CAD', 1.3, '2024-05-12', 'EUR'), null, {},
+    ];
+    expect(ratesOn(rows, '2024-05-12')).toEqual({
+      rates: { USD: 1, EUR: 0.93, VND: 25400 }, days: { USD: '2024-05-12', EUR: '2024-05-12', VND: '2024-05-10' },
+    });
+  });
+
+  test('never uses a rate in an old unit, also when it comes as the last one before a later day', () => {
+    const has = (code, date, day) => code in ratesOn([row('EUR', 0.9, day), row(code, 5, date)], day).rates;
+    expect(has('VES', '2021-09-30', '2021-09-30')).toBe(false);
+    expect(has('VES', '2021-10-07', '2021-10-09')).toBe(false);
+    expect(has('VES', '2021-10-08', '2021-10-09')).toBe(true);
+    expect(has('SYP', '2026-01-06', '2026-01-08')).toBe(false);
+    expect(has('SYP', '2026-01-07', '2026-01-08')).toBe(true);
+    expect(has('LBP', '2023-01-31', '2023-02-01')).toBe(true); // it lost most of its value that day, in the same unit
+  });
+
+  test('a reply we can’t read is an error', () => {
+    [null, {}, 'x', [row('EUR', 0)], [row('BTC', 1)]].forEach(reply => expect(() => ratesOn(reply, '2024-05-12')).toThrow());
   });
 });
 
