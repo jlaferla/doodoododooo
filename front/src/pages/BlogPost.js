@@ -68,8 +68,8 @@ function renderContent(text) {
 }
 
 function renderInline(text) {
-  // Handle **bold**, *italic* and [links](https://…)
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
+  // Handle **bold**, *italic* and [links](https://…), or [links](/fee-checker) to our own pages
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\((?:https:\/)?\/[^)\s]+\))/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={i}>{part.slice(2, -2)}</strong>;
@@ -77,7 +77,8 @@ function renderInline(text) {
     if (part.startsWith('*') && part.endsWith('*')) {
       return <em key={i}>{part.slice(1, -1)}</em>;
     }
-    const link = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+    const link = part.match(/^\[([^\]]+)\]\(((?:https:\/)?\/[^)\s]+)\)$/);
+    if (link?.[2].startsWith('/')) return <Link key={i} to={link[2]}>{link[1]}</Link>;
     if (link) return <a key={i} href={link[2]}>{link[1]}</a>;
     return part;
   });

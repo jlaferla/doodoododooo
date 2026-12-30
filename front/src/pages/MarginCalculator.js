@@ -1,5 +1,6 @@
 // src/pages/MarginCalculator.js — Fee Checker
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import CurrencyDropdown from '../CurrencyDropdown';
 import { track, useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
@@ -145,6 +146,9 @@ export default function MarginCalculator() {
           mid-market rate. They apply a hidden markup — the margin — which is how they profit on every transaction.
           A fee under 1% is excellent; 1–3% is typical retail; above 5% is expensive.
           This tool uses live mid-market rates to reveal the true cost buried in your quote.
+        </p>
+        <p className="fee-guide">
+          <Link to="/blog/how-to-check-what-your-bank-charged-international-transfer">How to check what your bank charged on a transfer abroad</Link>
         </p>
       </main>
     </>

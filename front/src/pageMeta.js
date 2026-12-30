@@ -85,6 +85,9 @@ const STATS = {
 // ── Posts ───────────────────────────────────────────────────────────────────
 // Only for posts whose own title or excerpt is too long, or too short to say enough
 const POSTS = {
+  'how-to-check-what-your-bank-charged-international-transfer': {
+    description: 'Find the FX spread and fees your bank charged on a completed international transfer: what to look for, a worked example and what counts as a lot.',
+  },
   'dollar-sixth-weekly-gain-jobs-shock-yen-160-december-2026': {
     title: 'Dollar’s sixth weekly gain, yen past 160: 7 December 2026',
   },

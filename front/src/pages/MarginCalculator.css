@@ -57,4 +57,5 @@
 .fee-row dd { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .fee-card .btn { width: 100%; margin-top: 8px; }
 .fee-info { max-width: 78ch; padding-top: 24px; border-top: 1px solid var(--line); font-size: 16px; }
+.fee-guide { max-width: 78ch; font-size: 16px; }
 .fee-info strong { color: var(--text); }
