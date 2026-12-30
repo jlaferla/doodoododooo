@@ -98,7 +98,7 @@ test('the route shows where each cost comes off, as text', () => {
 
 test('every picture a post asks for exists, on a line of its own', () => {
   const names = blogPosts.flatMap(({ content }) => content.split('\n').filter(line => line.includes('[[')));
-  expect(names).toEqual(['[[money-route]]', '[[fee-demo]]', '[[fee-bands]]', '[[two-offers]]', '[[margin-slider]]']);
+  expect(names).toEqual(['[[money-route]]', '[[fee-demo]]', '[[fee-bands]]', '[[midpoint]]', '[[two-offers]]', '[[margin-slider]]']);
   names.forEach(name => expect(VISUALS).toHaveProperty([name.slice(2, -2)]));
 });
 
