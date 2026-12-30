@@ -7,8 +7,9 @@ import { VISUALS } from '../GuideVisuals';
 import { Band } from '../ui';
 import './Blog.css';
 
-// Simple markdown-lite renderer: ## headings, **bold**, bullet lists, [[pictures]], blank lines → paragraphs
+// Simple markdown-lite renderer: ## headings, **bold**, bullet and numbered lists, [[pictures]], blank lines → paragraphs
 const visualIn = line => line.match(/^\[\[([a-z-]+)\]\]$/)?.[1];
+const NUMBERED = /^\d{1,2}\. /;
 
 function renderContent(text) {
   const lines = text.trim().split('\n');
@@ -55,6 +56,14 @@ function renderContent(text) {
       continue;
     }
 
+    // Numbered list
+    if (NUMBERED.test(line)) {
+      const items = [];
+      while (i < lines.length && NUMBERED.test(lines[i].trim())) items.push(lines[i++].trim().replace(NUMBERED, ''));
+      elements.push(<ol key={keyIdx++}>{items.map((item, j) => <li key={j}>{renderInline(item)}</li>)}</ol>);
+      continue;
+    }
+
     // Paragraph — collect consecutive non-empty, non-heading, non-list lines
     const paraLines = [];
     while (
@@ -62,6 +71,7 @@ function renderContent(text) {
       lines[i].trim() &&
       !lines[i].trim().startsWith('## ') &&
       !visualIn(lines[i].trim()) &&
+      !NUMBERED.test(lines[i].trim()) &&
       !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('* ')
     ) {
@@ -81,7 +91,7 @@ function renderContent(text) {
 
 function renderInline(text) {
   // Handle **bold**, *italic* and [links](https://…), or [links](/fee-checker) to our own pages
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\((?:https:\/)?\/[^)\s]+\))/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\((?:https:\/)?\/[^)\s]*\))/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={i}>{part.slice(2, -2)}</strong>;
@@ -89,7 +99,7 @@ function renderInline(text) {
     if (part.startsWith('*') && part.endsWith('*')) {
       return <em key={i}>{part.slice(1, -1)}</em>;
     }
-    const link = part.match(/^\[([^\]]+)\]\(((?:https:\/)?\/[^)\s]+)\)$/);
+    const link = part.match(/^\[([^\]]+)\]\(((?:https:\/)?\/[^)\s]*)\)$/);
     if (link?.[2].startsWith('/')) return <Link key={i} to={link[2]}>{link[1]}</Link>;
     if (link) return <a key={i} href={link[2]}>{link[1]}</a>;
     return part;
@@ -116,7 +126,7 @@ export default function BlogPost() {
         <Link to="/blog" className="post-back">← All articles</Link>
         <h1 className="post-title">{post.title}</h1>
         {post.subtitle && <p className="band-lead">{post.subtitle}</p>}
-        <p className="band-note">{post.category} · {formatDate(post.date)} · {post.readTime}</p>
+        <p className="band-note">{post.category} · {formatDate(post.date)}{post.updated && ` (updated ${formatDate(post.updated)})`} · {post.readTime}</p>
       </Band>
 
       <main className="page">
