@@ -3,10 +3,13 @@ import React, { useEffect } from 'react';
 import { Link, useParams, Navigate } from 'react-router-dom';
 import { blogPosts, getPost } from '../blogPosts';
 import { formatDate } from '../fx';
+import { VISUALS } from '../GuideVisuals';
 import { Band } from '../ui';
 import './Blog.css';
 
-// Simple markdown-lite renderer: ## headings, **bold**, bullet lists, blank lines → paragraphs
+// Simple markdown-lite renderer: ## headings, **bold**, bullet lists, [[pictures]], blank lines → paragraphs
+const visualIn = line => line.match(/^\[\[([a-z-]+)\]\]$/)?.[1];
+
 function renderContent(text) {
   const lines = text.trim().split('\n');
   const elements = [];
@@ -23,6 +26,14 @@ function renderContent(text) {
       elements.push(
         <h2 key={keyIdx++}>{line.slice(3)}</h2>
       );
+      i++;
+      continue;
+    }
+
+    // A picture from GuideVisuals.js, on a line of its own
+    if (visualIn(line)) {
+      const Visual = VISUALS[visualIn(line)];
+      if (Visual) elements.push(<Visual key={keyIdx++} />);
       i++;
       continue;
     }
@@ -50,6 +61,7 @@ function renderContent(text) {
       i < lines.length &&
       lines[i].trim() &&
       !lines[i].trim().startsWith('## ') &&
+      !visualIn(lines[i].trim()) &&
       !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('* ')
     ) {
@@ -68,8 +80,8 @@ function renderContent(text) {
 }
 
 function renderInline(text) {
-  // Handle **bold**, *italic* and [links](https://…)
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
+  // Handle **bold**, *italic* and [links](https://…), or [links](/fee-checker) to our own pages
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\((?:https:\/)?\/[^)\s]+\))/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={i}>{part.slice(2, -2)}</strong>;
@@ -77,7 +89,8 @@ function renderInline(text) {
     if (part.startsWith('*') && part.endsWith('*')) {
       return <em key={i}>{part.slice(1, -1)}</em>;
     }
-    const link = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+    const link = part.match(/^\[([^\]]+)\]\(((?:https:\/)?\/[^)\s]+)\)$/);
+    if (link?.[2].startsWith('/')) return <Link key={i} to={link[2]}>{link[1]}</Link>;
     if (link) return <a key={i} href={link[2]}>{link[1]}</a>;
     return part;
   });

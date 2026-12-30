@@ -137,8 +137,11 @@ export function totalCost({ costReceived, costSent }, { sent, transferFee, from,
   return { rateCost, total, paid, pct: (total / paid) * 100 };
 }
 
-export const feeBand = pct =>
-  pct < 0 ? 'Favourable' : pct < 1 ? 'Excellent' : pct < 3 ? 'Typical retail' : pct < 5 ? 'Above average' : 'Expensive';
+// What we call a fee of at least `min` percent
+export const FEE_BANDS = [
+  { min: 0, name: 'Excellent' }, { min: 1, name: 'Typical retail' }, { min: 3, name: 'Above average' }, { min: 5, name: 'Expensive' },
+];
+export const feeBand = pct => FEE_BANDS.filter(({ min }) => pct >= min).pop()?.name || 'Favourable';
 
 // ── Lists ───────────────────────────────────────────────────────────────────
 export const priorityFirst = (codes, priority) => [

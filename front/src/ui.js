@@ -78,11 +78,15 @@ export function AmountInput({ id, value, onChange, dp = 2, ...props }) {
   return <NumberInput ref={ref} id={id} value={withCommas(value)} onChange={handleChange} onPaste={handlePaste} {...props} />;
 }
 
+export const SwapIcon = () => (
+  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>
+  </svg>
+);
+
 export const SwapButton = ({ onClick, label = 'Swap currencies' }) => (
   <button type="button" className="swap" onClick={onClick} aria-label={label} title={label}>
-    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>
-    </svg>
+    <SwapIcon />
   </button>
 );
 

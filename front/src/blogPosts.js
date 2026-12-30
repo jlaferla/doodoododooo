@@ -99,6 +99,80 @@ This week brings US jobs figures on Friday, alongside eurozone inflation and US 
 Whatever you're converting, check today's live rates at [fxping.co](https://fxping.co) before you send.
 `,
   },
+  {
+    slug: "how-to-check-what-your-bank-charged-international-transfer",
+    title: "How to check what your bank charged on a transfer abroad",
+    subtitle: "Two amounts and a date show what the exchange rate cost you",
+    date: "2026-12-30",
+    readTime: "4 min read",
+    category: "FX Explained",
+    excerpt: "Work out the FX spread and fees on a bank transfer that has already gone through, with a worked example.",
+    content: `
+To check the FX spread your bank charged on a completed transfer, divide the amount that arrived by the amount you sent. That is the rate you got. Then compare it with the [mid-market rate](/blog/what-is-the-mid-market-rate) for the day the bank set your rate, which is the real rate before anyone adds a margin. The gap between the two is the spread. Our [Fee Checker](/fee-checker) does this sum for you, and adds any separate fees you enter.
+
+## What you need
+
+Look at your statement or the transfer confirmation for:
+
+- **The amount you sent.** This is in your own currency. Leave out any fee charged on top. If a fee was taken out of the money instead, still use the full amount.
+- **The amount that arrived.** This is in the other currency. Ask the person you paid if you aren't sure.
+- **The date your bank set the rate.** It may be earlier than the day the money arrived.
+- **Any fees listed separately.** Note whether each one was added on top or taken out of the money sent.
+
+In the US, you should generally be shown the exchange rate, the total cost and the amount expected to arrive, [before and after you pay](https://www.consumerfinance.gov/consumer-tools/sending-money/).
+
+## What you might be paying for
+
+Most transfers carry a cost somewhere, and it can come in several parts:
+
+[[money-route]]
+
+- **Rate markup.** This is the gap between the mid-market rate and the rate you got, also called the spread or margin. Canada's consumer agency found that banks there show customers the rate, but [not the markup as a separate cost](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html).
+- **Sending fee.** Your own bank's charge for making the transfer.
+- **Fees along the way.** Another firm that handles the payment, often called an intermediary or correspondent bank, [may take a fee out of the money](https://www.consumerfinance.gov/ask-cfpb/i-sent-money-to-someone-in-a-foreign-country-but-the-amount-received-was-less-than-what-i-sent-what-can-i-do-en-1745/).
+- **Receiving fee.** The recipient's bank may also take one.
+
+Some banks let you choose who pays these fees, using [three codes](https://uob.com.sg/business/transact/payments/telegraphic-transfers.page). OUR means the sender pays them all. SHA means the sender pays their own bank's fee, and the rest come out of the money. BEN means they all come out of the money.
+
+## A worked example
+
+You send 2,000 GBP to an account in euros, your bank adds a 15 GBP fee on top, and 2,262 EUR arrives. Here is that transfer in our [Fee Checker](/fee-checker), with made-up numbers and a made-up exchange rate.
+
+[[fee-demo]]
+
+If your bank took its fee out of the 2,000 GBP instead, leave **Transfer fee** empty, because the hidden fee already includes it. If another bank takes money along the way, less arrives, so the rate looks worse than it was.
+
+## Is that a lot?
+
+These are the labels the Fee Checker uses. They are our own rule of thumb, not an official scale.
+
+[[fee-bands]]
+
+Look at the money too. A 2.5% markup is 50 GBP on 2,000 GBP, but 500 GBP on 20,000 GBP.
+
+## Why the answer is approximate
+
+We store one rate per day. Rates move during the day, and your bank set yours at one moment. A gap of a few tenths of a percent may just be that movement.
+
+The date matters as well. If you aren't sure when your bank set the rate, try the days on either side and see how much the answer changes.
+
+## What to do with the answer
+
+Ask your bank:
+
+- What exchange rate did you use, and when was it set?
+- Which fees did you charge?
+- Did any other bank take a fee, or convert the money?
+
+If something looks like a mistake, contact them right away.
+
+Next time, compare the amount that will arrive for the same total paid, on the same day. A low or zero transfer fee [can come with a weaker exchange rate](https://www.canada.ca/en/financial-consumer-agency/services/payment/international-money-transfers.html), so the fee alone won't tell you which offer is better.
+
+To go further, read [how the margin in a rate costs you money](/blog/what-is-fx-margin).
+
+This is general information, not financial advice.
+`
+  },
 {
     slug: "what-does-strong-weak-currency-mean",
     title: "What does it mean when a currency is strong or weak?",

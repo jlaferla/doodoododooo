@@ -32,8 +32,8 @@
 .scale { position: relative; display: flex; gap: 3px; height: 14px; margin-top: 18px; }
 .scale span:nth-child(1) { flex: 1; background: var(--scale-1); }
 .scale span:nth-child(2) { flex: 2; background: var(--scale-2); }
-.scale span:nth-child(3) { flex: 2; background: #d97706; }
-.scale span:nth-child(4) { flex: 5; background: #dc2626; }
+.scale span:nth-child(3) { flex: 2; background: var(--scale-3); }
+.scale span:nth-child(4) { flex: 5; background: var(--scale-4); }
 .scale i { position: absolute; top: -8px; width: 6px; height: 30px; margin-left: -3px; border-radius: 3px; background: var(--text); }
 .scale-ticks { position: relative; height: 24px; font-size: 15px; color: var(--text-2); }
 .scale-ticks span { position: absolute; }
@@ -53,4 +53,5 @@
 .fee-row dd { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .fee-card .btn { width: 100%; margin-top: 8px; }
 .fee-info { max-width: 78ch; padding-top: 24px; border-top: 1px solid var(--line); font-size: 16px; }
+.fee-guide { max-width: 78ch; font-size: 16px; }
 .fee-info strong { color: var(--text); }
