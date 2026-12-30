@@ -8,13 +8,10 @@
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
-    "flag-icons": "^7.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.5.1",
-    "react-scripts": "5.0.1",
-    "web-vitals": "^2.1.4",
-    "xlsx": "^0.18.5"
+    "react-router-dom": "^7.18.8",
+    "react-scripts": "5.0.1"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -48,28 +45,7 @@
       "last 1 safari version"
     ]
   },
-  "reactSnap": {
-    "source": "build",
-    "destination": "build",
-    "skipThirdPartyRequests": true,
-    "puppeteerExecutablePath": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-    "puppeteerArgs": [
-      "--no-sandbox",
-      "--disable-setuid-sandbox"
-    ],
-    "include": [
-      "/",
-      "/rates",
-      "/fee-checker",
-      "/blog",
-      "/blog/what-does-strong-weak-currency-mean",
-      "/about",
-      "/privacy",
-      "/terms"
-    ]
-  },
   "devDependencies": {
-    "gh-pages": "^6.3.0",
-    "react-snap": "^1.23.0"
+    "gh-pages": "^6.3.0"
   }
 }
