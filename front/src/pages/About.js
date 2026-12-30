@@ -12,7 +12,7 @@ function About() {
       </p>
       <p>
         It was built as a clean, fast alternative to the bloated converter tools that dominate
-        search results — no sign-up, no noise.
+        search results - no sign-up, no noise.
       </p>
       <p>
         Some links on this site, such as those to Wise, are partner links. We may earn a

@@ -32,7 +32,7 @@ describe('the numbers', () => {
   test('nothing is divided by zero', () => {
     expect(headlines({})).toEqual({ visits: 0, pagesPerVisit: null, timePerVisit: null, toolShare: null, partner: 0, partnerPer100: null });
     expect(headlines({ page: { rates: [5, 50] }, partner: { converter: [1, 0] } }).partnerPer100).toBe(null);
-    expect([formatTime(null), formatShare(null)]).toEqual(['—', '—']);
+    expect([formatTime(null), formatShare(null)]).toEqual(['-', '-']);
   });
 
   test('pages of one kind are added up, most time first', () => {

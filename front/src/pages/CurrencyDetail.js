@@ -7,7 +7,7 @@ import RateChart, { chartShape } from '../RateChart';
 import currencyMapping from '../currencyMapping.json';
 import {
   CHARTED, POPULAR, clipDecimals, crossRate, currencyName, currencyNameInline, describeChange, formatAmount, formatDate, formatInputAmount, formatRate,
-  historyPoints, minorUnits, pairFrom, priorityFirst, sourcesDiffer,
+  historyPoints, minorUnits, pairFrom, plainDashes, priorityFirst, sourcesDiffer,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, SwapButton } from '../ui';
 import { getJSON, useLoad, useRates } from '../useLoad';
@@ -57,8 +57,8 @@ function News({ code }) {
       <ul>
         {data.articles.map((article, i) => (
           <li key={i}>
-            <a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a>
-            <span className="muted small">{article.source} · {timeAgo(article.publishedAt)}</span>
+            <a href={article.url} target="_blank" rel="noopener noreferrer">{plainDashes(article.title)}</a>
+            <span className="muted small">{plainDashes(article.source)} · {timeAgo(article.publishedAt)}</span>
           </li>
         ))}
       </ul>
@@ -79,7 +79,7 @@ function Glance({ points, period }) {
     <section className="cd-glance">
       <h2>{period.title} at a glance</h2>
       <dl className="cd-stats">
-        {points?.length !== 1 && <Stat label="Change" value={points ? `${change >= 0.005 ? '+' : ''}${change.toFixed(2).replace(/^-0\.00$/, '0.00')}%` : '—'} note={points ? `since ${day(0)}` : '\u00a0'} />}
+        {points?.length !== 1 && <Stat label="Change" value={points ? `${change >= 0.005 ? '+' : ''}${change.toFixed(2).replace(/^-0\.00$/, '0.00')}%` : '-'} note={points ? `since ${day(0)}` : '\u00a0'} />}
         <Stat label="Best day to send" value={formatRate(high)} note={points ? (moves || points.length === 1 ? day(highAt) : 'the same every day') : '\u00a0'} />
         <Stat label="Worst day to send" value={formatRate(low)} note={points ? (moves || points.length === 1 ? day(lowAt) : 'the same every day') : '\u00a0'} />
         <Stat label="Average" value={formatRate(average)} note={points ? `over ${points.length} ${points.length === 1 ? 'rate' : 'rates'}` : '\u00a0'} />

@@ -108,7 +108,7 @@ function Headlines({ stats }) {
   const now    = headlines(stats.current);
   const full   = headlines(stats.compare.full);
   const before = canCompare(stats) ? headlines(stats.compare.before) : null;
-  const one    = value => (value === null ? '—' : value.toFixed(1));
+  const one    = value => (value === null ? '-' : value.toFixed(1));
   // Averages and shares say little before there are enough visits, so only counts get a percentage
   return (
     <dl className="st-headlines">
