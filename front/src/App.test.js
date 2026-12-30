@@ -395,12 +395,21 @@ describe('charts', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
+  test('says where the rate is from when today’s rates cannot be loaded', async () => {
+    answers.rates = () => reply({}, 500);
+    open('/currency/GBP');
+    await waitFor(() => expect(big()).toBe('1 USD buys 0.7700 GBP'));
+    expect(document.querySelector('.cd-story')).toHaveTextContent(/This rate comes from the chart source\.$/);
+    expect(screen.queryByRole('link', { name: 'Convert an amount' })).not.toBeInTheDocument();
+  });
+
   test('a currency without charts still shows its rate', async () => {
     open('/currency/CLF');
     await waitFor(() => expect(big()).toBe('1 USD buys 0.0200 CLF'));
     expect(screen.getByText('Historical data not available')).toBeInTheDocument();
     expect(screen.getByText('We don’t have a chart for Unidad de Fomento (CLF).')).toBeInTheDocument();
     expect(global.fetch.mock.calls.filter(([url]) => url.includes('frankfurter'))).toEqual([]);
+    expect(screen.queryByText(/Charts use/)).not.toBeInTheDocument();
   });
 
   test('a retired currency has neither a chart nor a claim about today’s rate', async () => {
@@ -426,7 +435,7 @@ describe('charts', () => {
     answers.chart = () => reply(rows('INR', { [day(90)]: 98, [day(1)]: 100 })); // today's rate is 90
     const page = open('/currency/INR');
     expect(await screen.findByText(/different sources/)).toHaveTextContent(
-      'The chart and the rate at the top come from different sources. The chart has 1 USD at 100.0000 INR. Use the chart for the trend, not the exact rate.');
+      'The chart and the rate at the top come from different sources, and they disagree. The chart’s latest rate is 1 USD = 100.0000 INR. Use the chart for the trend, not the exact rate.');
     page.unmount();
     answers.chart = () => reply(rows('INR', { [day(90)]: 98, [day(40)]: 100 }));
     open('/currency/INR');
@@ -497,14 +506,24 @@ describe('Zimbabwe Gold, which our rates source has wrong', () => {
     expect(screen.getAllByRole('option').map(option => option.textContent).join()).not.toMatch(/ZWG/);
   });
 
-  test('its page uses the charted rate, and does not link to a converter without it', async () => {
+  test('its page uses the charted rate, and does not link to tools without it', async () => {
     answers.chart = () => reply(rows('ZWG', { [day(90)]: 26, [day(1)]: 26.3 }));
     open('/currency/ZWG');
     await waitFor(() => expect(big()).toBe('1 USD buys 26.3000 ZWG'));
     expect(screen.getByRole('img', { name: /Line chart of USD to ZWG/ })).toBeInTheDocument();
     expect(screen.queryByText(/different sources/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Convert an amount' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Check a fee' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Check a fee' })).not.toBeInTheDocument();
+    expect(document.querySelector('.cd-story')).toHaveTextContent('USD buys 1.2% more ZWG than 3 months ago. This rate comes from the chart source.');
+  });
+
+  test('as the saved currency, the converter starts with another one', async () => {
+    localStorage.setItem('fxping_base', 'ZWG');
+    const page = open('/');
+    await waitFor(() => expect(big()).toBe('1,000 USD is 800.00 EUR'));
+    page.unmount();
+    open('/?to=USD');
+    await waitFor(() => expect(big()).toBe('1,000 EUR is 1,250.00 USD'));
   });
 });
 

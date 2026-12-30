@@ -521,7 +521,7 @@ This matters if you're thinking in your home currency. A British person should s
 
 ## The historical chart pages
 
-Clicking any currency takes you to its chart page, showing how the rate has moved over the past year (or more, as FX Ping's own database grows). The Y-axis shows the rate, the X-axis shows time, and a hover tooltip shows the exact rate on any given date.
+Clicking any currency takes you to its chart page, showing how the rate has moved over periods from the last 7 days to the last year. The Y-axis shows the rate, the X-axis shows time, and a hover tooltip shows the exact rate on any given date.
 
 A rising line means the base currency strengthened against that pair. A falling line means it weakened. That simple visual tells you more about a currency's trajectory than any single number.
 

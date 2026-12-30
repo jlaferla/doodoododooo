@@ -8,7 +8,7 @@ function About() {
       <p>
         FX Ping is a free currency converter and FX margin calculator. It lets you check live
         exchange rates across 150+ currencies, apply a custom margin to see the real cost of
-        a conversion, and view historical rate charts going back years.
+        a conversion, and view historical rate charts going back up to a year.
       </p>
       <p>
         It was built as a clean, fast alternative to the bloated converter tools that dominate

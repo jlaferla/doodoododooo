@@ -184,6 +184,12 @@ test('links to charts keep the visitor’s currency when it has a chart', () => 
 
 describe('historyPoints', () => {
   const row = (date, rate, quote = 'GBP') => ({ date, base: 'USD', quote, rate });
+  const points = (rows, from = 'USD', to = 'GBP') => historyPoints(rows, { from, to, start: '2025-12-30', end: '2026-12-30' });
+
+  test('keeps to real dates in the period asked for, today included', () => {
+    const dates = ['2025-12-29', '2025-12-30', '2026-12-30', '2026-12-31', '2026-99-99', '2026-02-30', '2026-06-01T00:00:00Z', '9999-12-31'];
+    expect(points(dates.map(date => row(date, 0.8))).map(p => p.date)).toEqual(['2025-12-30', '2026-12-30']);
+  });
 
   test('sorts, keeps one point a day, weekends too, and drops unusable rows', () => {
     // 5 and 6 December 2026 are a weekend
@@ -192,22 +198,22 @@ describe('historyPoints', () => {
       row('2026-12-03', 0.9, 'EUR'), row('2026-12-02', 0), row('2026-12-01', -1), row('2026-11-30', '0.7'), row('2026-11-29', null),
       row('2026-11-28', NaN), row('soon', 0.7), row(undefined, 0.7), null, {},
     ];
-    expect(historyPoints(rows, 'USD', 'GBP')).toEqual([
+    expect(points(rows)).toEqual([
       { date: '2026-12-04', rate: 0.74 }, { date: '2026-12-05', rate: 0.75 }, { date: '2026-12-06', rate: 0.76 }, { date: '2026-12-07', rate: 0.77 },
     ]);
   });
 
   test('no rows is no history, but a reply we can’t read is an error', () => {
-    expect(historyPoints([], 'USD', 'GBP')).toEqual([]);
-    [null, {}, { rates: {} }, 'x', [row('2026-12-01', 0)]].forEach(reply => expect(() => historyPoints(reply, 'USD', 'GBP')).toThrow());
+    expect(points([])).toEqual([]);
+    [null, {}, { rates: {} }, 'x', [row('2026-12-01', 0)]].forEach(reply => expect(() => points(reply)).toThrow());
   });
 
   test('leaves out Syrian pound rates from before it dropped two zeros', () => {
     const rates = [['2026-01-05', 11025], ['2026-01-06', 6198], ['2026-01-07', 114.64], ['2026-01-08', 114.7]];
     const kept = [{ date: '2026-01-07', rate: 114.64 }, { date: '2026-01-08', rate: 114.7 }];
-    expect(historyPoints(rates.map(([date, rate]) => row(date, rate, 'SYP')), 'USD', 'SYP')).toEqual(kept);
-    expect(historyPoints(rates.map(([date, rate]) => row(date, 1 / rate, 'USD')), 'SYP', 'USD').map(p => p.date)).toEqual(['2026-01-07', '2026-01-08']);
-    expect(historyPoints(rates.map(([date, rate]) => row(date, rate)), 'USD', 'GBP')).toHaveLength(4);
+    expect(points(rates.map(([date, rate]) => row(date, rate, 'SYP')), 'USD', 'SYP')).toEqual(kept);
+    expect(points(rates.map(([date, rate]) => row(date, 1 / rate, 'USD')), 'SYP', 'USD').map(p => p.date)).toEqual(['2026-01-07', '2026-01-08']);
+    expect(points(rates.map(([date, rate]) => row(date, rate)))).toHaveLength(4);
   });
 });
 
@@ -217,6 +223,8 @@ test('sourcesDiffer past 5%, unless the chart ended long ago or there is no rate
   expect(differs(94, 100)).toBe(true);    // −6%
   expect(differs(104, 100)).toBe(false);  // +4%
   expect(differs(96, 100)).toBe(false);
+  expect(differs(95.1, 100)).toBe(true);  // 100 / 95.1 = 1.0515, the same as the pair swapped
+  expect(differs(1 / 95.1, 1 / 100)).toBe(true);
   expect(differs(600, 450, '2026-11-01')).toBe(false);
   expect(differs(600, null)).toBe(false);
 });

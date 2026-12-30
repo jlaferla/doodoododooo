@@ -161,10 +161,15 @@ export const CHARTED = Object.keys(currencyMapping).filter(c => !EXCLUDED.includ
 // Older rates are in a different unit: Syria dropped two zeros from the pound in January 2026
 const HISTORY_FROM = { SYP: '2026-01-07' };
 
-// Frankfurter's rows as points to draw: usable ones only, oldest first, one a day
-export function historyPoints(rows, from, to) {
+const isDay = text => {
+  const d = new Date(text);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
+};
+
+// Frankfurter's rows as points to draw: usable ones from `start` to `end` only, oldest first, one a day
+export function historyPoints(rows, { from, to, start, end }) {
   if (!Array.isArray(rows)) throw new Error('No history in the reply');
-  const good = rows.filter(r => r?.quote === to && /^\d{4}-\d\d-\d\d$/.test(r.date) && isNumber(r.rate) && r.rate > 0);
+  const good = rows.filter(r => r?.quote === to && isDay(r.date) && r.date >= start && r.date <= end && isNumber(r.rate) && r.rate > 0);
   if (rows.length && !good.length) throw new Error('No usable history in the reply');
   const byDay = new Map(good.map(({ date, rate }) => [date, { date, rate }]));
   return [...byDay.values()]
@@ -191,9 +196,13 @@ const daysBetween = (from, to) => (new Date(to) - new Date(from)) / DAY;
 
 const hasEnded = (points, end) => daysBetween(points[points.length - 1].date, end) > 10;
 
-// Charts and today's rates have different sources. True when they are too far apart to pass as the same rate.
-export const sourcesDiffer = (points, liveRate, end) =>
-  Boolean(liveRate) && !hasEnded(points, end) && Math.abs(points[points.length - 1].rate / liveRate - 1) > 0.05;
+// Charts and today's rates have different sources. True when they are too far apart to pass as the same rate,
+// whichever way round the pair is.
+export function sourcesDiffer(points, liveRate, end) {
+  if (!liveRate || hasEnded(points, end)) return false;
+  const ratio = points[points.length - 1].rate / liveRate;
+  return Math.max(ratio, 1 / ratio) > 1.05;
+}
 
 // What the charted points say about the change. Some currencies have no rates at weekends and on holidays,
 // so only gaps longer than that count as history that starts late or has ended.

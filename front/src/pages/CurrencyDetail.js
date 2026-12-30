@@ -25,15 +25,17 @@ const NEWS_MAX_AGE = 7 * 24 * 3600 * 1000;
 const isoDay = daysAgo => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
 
 async function getHistory(from, to, days) {
+  const start = isoDay(days);
+  const end   = isoDay(0);
   let rows;
   try {
-    rows = await getJSON(`https://api.frankfurter.dev/v2/rates?base=${from}&quotes=${to}&from=${isoDay(days)}&to=${isoDay(0)}`);
+    rows = await getJSON(`https://api.frankfurter.dev/v2/rates?base=${from}&quotes=${to}&from=${start}&to=${end}`);
   } catch (error) {
     // The source has nothing for this pair and period, or no longer knows one of the currencies
     if (error.status === 404 || error.status === 422) return [];
     throw error;
   }
-  return historyPoints(rows, from, to);
+  return historyPoints(rows, { from, to, start, end });
 }
 
 function timeAgo(iso) {
@@ -148,7 +150,8 @@ function History({ history, period, onPeriod, from, to, amount, picked, onPick, 
       </div>
       {points && sourcesDiffer(points, liveRate, isoDay(0)) && (
         <p className="cd-differs">
-          The chart and the rate at the top come from different sources. The chart has 1 {from} at {formatRate(points[points.length - 1].rate)} {to}.
+          The chart and the rate at the top come from different sources, and they disagree. The chart’s latest rate is
+          1 {from} = {formatRate(points[points.length - 1].rate)} {to}.
           Use the chart for the trend, not the exact rate.
         </p>
       )}
@@ -192,6 +195,7 @@ function Pair({ to, from, meta, supported }) {
   // Today's rate from the main source; the last charted rate if that can't be reached
   const liveRate = crossRate(live.data?.conversion_rates, from, to);
   const now     = liveRate ?? (live.status !== 'loading' && points ? points[points.length - 1].rate : null);
+  const noLive  = live.status !== 'loading' && liveRate === null; // then the converter and Fee Checker can't help either
   const waiting = live.status === 'loading' || (history.status === 'loading' && supported);
 
   const changePeriod = p => {
@@ -208,6 +212,8 @@ function Pair({ to, from, meta, supported }) {
     return describeChange({ points, from, to, start: isoDay(period.days), end: isoDay(0), ago: period.ago });
   };
 
+  const lead = [story(), noLive && now !== null && 'This rate comes from the chart source.'].filter(Boolean).join(' ');
+
   const chartedTo   = priorityFirst(CHARTED.filter(c => c !== from), POPULAR);
   const chartedFrom = priorityFirst(CHARTED.filter(c => c !== to), POPULAR);
   const uncharted   = CHARTED.includes(to) ? from : to;
@@ -216,7 +222,7 @@ function Pair({ to, from, meta, supported }) {
     <>
       <Band title={`${currencyName(from)} to ${currencyNameInline(to)}`}
         big={<BigLine parts={now !== null ? [`1 ${from}`, 'buys', `${formatRate(now)} ${to}`] : waiting ? ['Loading rates…'] : [from, `to ${to}`]} loading={now === null && waiting} />}>
-        {story() && <p className="band-lead cd-story">{story()}</p>}
+        {lead && <p className="band-lead cd-story">{lead}</p>}
         <div className="fields convert-fields">
           <Field id="from" label="From" className="pick">
             <CurrencyDropdown id="from" value={from} codes={chartedFrom}
@@ -250,16 +256,15 @@ function Pair({ to, from, meta, supported }) {
         )}
         <Facts code={to} meta={meta} />
         <News code={to} />
-        <div className="cd-actions">
-          {/* The converter only has today's rates */}
-          {(live.status !== 'ready' || liveRate !== null) && <Link className="btn" to={`/?from=${from}&to=${to}&amount=${amount || 1000}`}>Convert an amount</Link>}
+        {!noLive && <div className="cd-actions">
+          <Link className="btn" to={`/?from=${from}&to=${to}&amount=${amount || 1000}`}>Convert an amount</Link>
           <Link className="btn-line" to="/fee-checker">Check a fee</Link>
-        </div>
-        <p className="muted small cd-source">
+        </div>}
+        {supported && <p className="muted small cd-source">
           Charts use{' '}
           <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>,
           {' '}which blends the official daily rates published by central banks and other official sources. They are for reference, not transaction pricing.
-        </p>
+        </p>}
       </main>
     </>
   );

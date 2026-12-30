@@ -162,12 +162,13 @@ function currencyMeta(code, from) {
       ...titles.map(text => `${pair} ${text}${BRAND}`),
       ...titles.map(text => `${pair} ${text}`),
       `${from} to ${code}: ${to} ${titles[0]}`,
-      `${from} to ${code}: ${to}`,
+      `${from} to ${code}: ${to} ${titles[0].split(' ').pop()}`,
     ]),
     description: titles.length === 1
       ? fit(MAX_DESCRIPTION, [
         `${pair}: the mid-market rate, updated once a day, with charts from 7 days to 1 year and the best and worst days to send.`,
         `${pair}: the mid-market rate, updated once a day, with charts from 7 days to 1 year.`,
+        `${from} to ${code}: the mid-market rate, updated once a day, with charts from 7 days to 1 year and the best and worst days to send.`,
       ])
       : fit(MAX_DESCRIPTION, [
         `${pair}: see the mid-market rate, updated once a day, then convert an amount or check the fee in a quote you were given.`,

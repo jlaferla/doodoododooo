@@ -52,6 +52,13 @@ describe('texts', () => {
     expect(JSON.stringify(metaFor('/currency/HRK'))).not.toMatch(/rate |chart/);
   });
 
+  test('every pair fits, whichever currency the visitor came with', () => {
+    const long = CHARTED.flatMap(to => CHARTED.map(base => metaFor(`/currency/${to}`, { base })))
+      .filter(({ title, description }) => title.length > 65 || description.length > 155);
+    expect(long.map(({ title }) => title)).toEqual([]);
+    expect(metaFor('/currency/BAM').title).toBe('USD to BAM: Bosnia and Herzegovina convertible mark chart');
+  });
+
   test('search engines get every currency with a chart, and CLF, which only has a rate', () => {
     const listed = pages.filter(page => page.listed && page.path.startsWith('/currency/')).map(page => page.path.slice(10));
     expect(listed.sort()).toEqual([...CHARTED, 'CLF'].sort());

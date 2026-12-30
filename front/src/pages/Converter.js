@@ -20,6 +20,7 @@ const known = code => (code && currencyMapping[code.toUpperCase()] ? code.toUppe
 export default function Converter({ onBase }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [from, setFrom] = useState(() => known(searchParams.get('from')) || known(load('fxping_base')) || 'USD');
+  const [saved, setSaved] = useState(() => !known(searchParams.get('from')) && known(load('fxping_base')));
   const [to, setTo]     = useState(() => known(searchParams.get('to')) || 'EUR');
   const [amount, setAmount] = useState(() => {
     const p = searchParams.get('amount')?.replace(/,/g, '');
@@ -46,6 +47,11 @@ export default function Converter({ onBase }) {
     setFrom(code);
     setAmount(a => clipDecimals(a, minorUnits(code)));
   };
+  // A remembered currency may no longer have a rate. Checked once, when the rates arrive.
+  if (rates && saved) {
+    setSaved(null);
+    if (from === saved && !rates[saved]) changeFrom(to === 'USD' ? 'EUR' : 'USD');
+  }
   const swap = () => { changeFrom(to); setTo(from); };
 
   const changeMargin = e => {
