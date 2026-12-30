@@ -7,8 +7,8 @@ import { checkFee, feeBand, formatAmount, formatRate, inputWidth, totalCost, wit
 import { SwapIcon } from './ui';
 
 // The guide's text gives the same numbers
-export const EXAMPLE = { midRate: 1.16, sent: 2000, from: 'GBP', received: 2262, to: 'EUR', otherFees: 15 };
-const { midRate, sent, from, received, to, otherFees } = EXAMPLE;
+export const EXAMPLE = { midRate: 1.16, sent: 2000, from: 'GBP', received: 2262, to: 'EUR', transferFee: 15 };
+const { midRate, sent, from, received, to, transferFee } = EXAMPLE;
 const DAY = '14 May'; // no year, so it doesn't go out of date
 
 const result = checkFee(EXAMPLE);
@@ -18,17 +18,17 @@ const whole  = value => withCommas(String(value));
 
 const STEPS = [
   { name: 'You sent', ms: 6500,
-    text: <>Under <strong>You sent</strong>, enter {whole(sent)} and pick {from}. Leave out the {otherFees} {from} fee for now.</> },
+    text: <>Under <strong>You sent</strong>, enter {whole(sent)} and pick {from}. Leave out the fee, as it has its own box.</> },
+  { name: 'Transfer fee', ms: 5500,
+    text: <>Your bank added a {transferFee} {from} fee on top, so enter {transferFee} under <strong>Transfer fee</strong>.</> },
   { name: 'They received', ms: 4500,
     text: <>Under <strong>They received</strong>, enter the {whole(received)} that arrived and pick {to}.</> },
   { name: 'Rate from', ms: 5000,
     text: <>Set <strong>Rate from</strong> to the day your bank set the rate. Our mid-market rate of {formatRate(midRate)} is made up.</> },
-  { name: 'Other fees paid', ms: 5500,
-    text: <>Under <strong>Other fees paid</strong>, enter {otherFees}. This box is only for fees on top of what you sent.</> },
   { name: 'Hidden fee', ms: 6500,
     text: <>The exchange rate hid a fee of {money(result.costReceived, to)}. That is {result.marginPct.toFixed(2)}%, or about {formatAmount(result.costSent, from)} {from}. We call that {feeBand(result.marginPct).toLowerCase()}.</> },
   { name: 'Total cost', ms: 1000,
-    text: <>With the {formatAmount(otherFees, from)} {from} fee, the transfer cost {money(cost.total, from)} in total. That is {cost.pct.toFixed(2)}% of the {formatAmount(cost.paid, from)} {from} you paid.</> },
+    text: <>With the {formatAmount(transferFee, from)} {from} fee, the transfer cost {money(cost.total, from)} in total. That is {cost.pct.toFixed(2)}% of the {formatAmount(cost.paid, from)} {from} you paid.</> },
 ];
 const STARTS = STEPS.map((_, i) => STEPS.slice(0, i).reduce((sum, { ms }) => sum + ms, 0));
 const END    = STARTS[5] + STEPS[5].ms;
@@ -40,9 +40,10 @@ const typed  = (value, ms) => withCommas(String(value).slice(0, Math.max(0, Math
 // Looks like a field, but is only text
 const Box = ({ name, active, className = '', children }) =>
   <span className={`input demo-box ${className}`} data-active={name === active || undefined}>{children}</span>;
-const Amount = ({ name, active, value }) => (
-  <span className="number" style={{ '--em': inputWidth(value) || 1 }}>
+const Amount = ({ name, active, value, code }) => (
+  <span className={`number${code ? ' has-code' : ''}`} style={{ '--em': inputWidth(value) || 1 }}>
     <Box name={name} active={active}>{value || <span className="demo-empty">0</span>}</Box>
+    {code && <span className="number-code">{code}</span>}
   </span>
 );
 const Pick = ({ children, ...props }) => <Box className="cdd-trigger" {...props}>{children}<Chevron /></Box>;
@@ -62,7 +63,7 @@ export default function FeeDemo() {
   const ended  = time >= endOf(5);
   const at     = i => time - STARTS[i];
   const active = [
-    at(0) < 2200 ? 'sent' : 'sentCurrency', at(1) < 2200 ? 'received' : 'receivedCurrency', 'date', 'otherFees',
+    at(0) < 2200 ? 'sent' : 'sentCurrency', 'transferFee', at(2) < 2200 ? 'received' : 'receivedCurrency', 'date',
   ][step];
 
   useEffect(() => {
@@ -107,7 +108,8 @@ export default function FeeDemo() {
   const go   = i => { touched.current = true; setPlaying(false); setTime(endOf(i)); };
   const play = () => { touched.current = true; if (ended) setTime(0); setPlaying(v => !v); };
 
-  const amount = (name, value, i) => <Amount name={name} active={active} value={typed(value, at(i))} />;
+  const code   = at(0) >= 3000 ? from : 'USD'; // the page starts on US dollars
+  const amount = (name, value, i, end) => <Amount name={name} active={active} value={typed(value, at(i))} code={end} />;
   return (
     <figure className="demo" aria-label="Animated example of the Fee Checker">
       <div className="demo-top">
@@ -117,17 +119,17 @@ export default function FeeDemo() {
       <div className="demo-window" ref={windowRef} aria-hidden="true">
         <div className={`demo-page is-step-${step + 1}`} ref={pageRef}>
           <div className="band">
-            <FeeFields id="demo-" code={at(0) >= 3000 ? from : 'USD'}
+            <FeeFields id="demo-" code={code}
               sent={amount('sent', sent, 0)}
-              sentCurrency={<Pick name="sentCurrency" active={active}>{at(0) >= 3000 ? from : 'USD'}</Pick>}
+              sentCurrency={<Pick name="sentCurrency" active={active}>{code}</Pick>}
+              transferFee={amount('transferFee', transferFee, 1, code)}
               swap={<span className="swap"><SwapIcon /></span>}
-              received={amount('received', received, 1)}
+              received={amount('received', received, 2)}
               receivedCurrency={<Pick name="receivedCurrency" active={active}>{to}</Pick>}
-              date={<Box name="date" active={active}>{at(2) >= 1500 ? DAY : 'Today'}</Box>}
-              otherFees={amount('otherFees', otherFees, 3)} />
+              date={<Box name="date" active={active}>{at(3) >= 1500 ? DAY : 'Today'}</Box>} />
           </div>
           <div className="demo-result">
-            <HiddenFee result={result} {...{ sent, otherFees, from, to }} />
+            <HiddenFee result={result} {...{ sent, transferFee, from, to }} />
           </div>
           <div className="demo-ring" ref={ringRef} />
         </div>

@@ -325,53 +325,54 @@ describe('fee checker', () => {
   const result = () => document.querySelector('.fee').innerHTML;
   const total  = () => document.querySelector('.fee-total')?.textContent;
 
-  test('other fees: nothing changes while the box is blank or zero', async () => {
+  test('transfer fee: nothing changes while the box is blank or zero', async () => {
     open('/fee-checker');
     await screen.findByText('Enter both amounts to see the fee.');
-    type('Other fees paid', '20');
+    type(/^Transfer fee/, '20');
     expect(screen.getByText('Enter both amounts to see the fee.')).toBeInTheDocument();
-    type('Other fees paid', '');
+    type(/^Transfer fee/, '');
     type('They received', '768');
     const before = result();
     expect(total()).toBeUndefined();
-    ['0', '0.00', '.'].forEach(text => { type('Other fees paid', text); expect(result()).toBe(before); });
-    type('Other fees paid', '20');
+    ['0', '0.00', '.'].forEach(text => { type(/^Transfer fee/, text); expect(result()).toBe(before); });
+    type(/^Transfer fee/, '20');
     // 40 + 20 = 60 of 1,020
-    expect(total()).toBe('Other fees20.00 USDTotal cost60.00 USD5.88% of the 1,020.00 USD you paid');
+    expect(total()).toBe('Transfer fee20.00 USDTotal cost60.00 USD5.88% of the 1,020.00 USD you paid');
     // The rest is about the rate, so it stays
     document.querySelector('.fee-total').remove();
     expect(result()).toBe(before);
   });
 
-  test('other fees: a gain on the rate is taken off', async () => {
+  test('transfer fee: a gain on the rate is taken off', async () => {
     open('/fee-checker');
     await screen.findByText('Enter both amounts to see the fee.');
     type('They received', '816'); // 16 EUR more, or 20 USD
-    type('Other fees paid', '25');
-    expect(total()).toBe('Gained on the rate20.00 USDOther fees25.00 USDTotal cost5.00 USD0.49% of the 1,025.00 USD you paid');
-    type('Other fees paid', '5');
-    expect(total()).toBe('Gained on the rate20.00 USDOther fees5.00 USDTotal in your favour15.00 USD1.49% of the 1,005.00 USD you paid');
-    type('Other fees paid', '20');
+    type(/^Transfer fee/, '25');
+    expect(total()).toBe('Gained on the rate20.00 USDTransfer fee25.00 USDTotal cost5.00 USD0.49% of the 1,025.00 USD you paid');
+    type(/^Transfer fee/, '5');
+    expect(total()).toBe('Gained on the rate20.00 USDTransfer fee5.00 USDTotal in your favour15.00 USD1.49% of the 1,005.00 USD you paid');
+    type(/^Transfer fee/, '20');
     expect(total()).toMatch(/Total cost0.00 USD0.00% of the 1,020.00 USD you paid$/);
   });
 
-  test('other fees: the box follows the currency sent, and empties on a swap', async () => {
+  test('transfer fee: the box follows the currency sent, and empties on a swap', async () => {
     open('/fee-checker');
     await screen.findByText('Enter both amounts to see the fee.');
-    const box = screen.getByLabelText('Other fees paid');
-    expect(box).toHaveAccessibleDescription('Optional, in USD. Only fees on top of the amount you sent.');
-    type('Other fees paid', '12.34');
-    type('Other fees paid', '12.345');
-    type('Other fees paid', '1234567890123');
+    const box = screen.getByRole('textbox', { name: 'Transfer fee (optional) in USD' });
+    expect(document.querySelector('.number-code')).toHaveTextContent('USD');
+    type(/^Transfer fee/, '12.34');
+    type(/^Transfer fee/, '12.345');
+    type(/^Transfer fee/, '1234567890123');
     expect(box).toHaveValue('12.34');
     userEvent.click(document.getElementById('sent-currency'));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'JPY' } });
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
     expect(box).toHaveValue('12');
-    expect(box).toHaveAccessibleDescription(/^Optional, in JPY\./);
+    expect(box).toHaveAccessibleName('Transfer fee (optional) in JPY');
     userEvent.click(screen.getByRole('button', { name: 'Swap currencies' }));
     expect(box).toHaveValue('');
-    expect(box).toHaveAccessibleDescription(/^Optional, in EUR\./);
+    expect(document.querySelector('.number-code')).toHaveTextContent('EUR');
+    expect(box).toHaveAccessibleName('Transfer fee (optional) in EUR');
   });
 
   test('a past date without rates', async () => {

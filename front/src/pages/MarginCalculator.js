@@ -73,7 +73,7 @@ export default function MarginCalculator() {
 
   const sent     = parseFloat(sendAmount);
   const received = parseFloat(recvAmount);
-  const otherFees = parseFloat(feeAmount);
+  const transferFee = parseFloat(feeAmount);
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
   const dayText  = date ? formatDate(date) : 'today';
@@ -81,7 +81,7 @@ export default function MarginCalculator() {
   // Rounding can leave a tiny negative fee, which the result shows as no fee
   const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
   useTrackResult('fee_check',
-    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today, other_fees: otherFees > 0 },
+    result && { from: sendCurrency, to: recvCurrency, fee_band: band, past_date: Boolean(date) && date !== today, other_fees: transferFee > 0 },
     `${sendCurrency}-${recvCurrency} ${band}`,
     [sendAmount, sendCurrency, recvAmount, recvCurrency, date, feeAmount].join());
 
@@ -91,18 +91,18 @@ export default function MarginCalculator() {
         <FeeFields code={sendCurrency}
           sent={<AmountInput id="sent" value={sendAmount} onChange={setSendAmount} dp={minorUnits(sendCurrency)} />}
           sentCurrency={<CurrencyDropdown id="sent-currency" value={sendCurrency} onChange={changeSend} codes={codes} />}
+          transferFee={<AmountInput id="transfer-fee" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} code={sendCurrency} />}
           swap={<SwapButton onClick={swap} />}
           received={<AmountInput id="received" value={recvAmount} onChange={setRecvAmount} dp={minorUnits(recvCurrency)} />}
           receivedCurrency={<CurrencyDropdown id="received-currency" value={recvCurrency} onChange={changeRecv} codes={codes} />}
           date={<input id="rate-date" className="input" type="date" value={date} min={HISTORY_MIN} max={today}
-            onChange={e => setDate(e.target.value)} />}
-          note={date !== today && (
-            <p className="band-note fee-past">
-              Using the mid-market rate from {dayText}.
-              <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
-            </p>
-          )}
-          otherFees={<AmountInput id="other-fees" value={feeAmount} onChange={setFeeAmount} dp={minorUnits(sendCurrency)} aria-describedby="other-fees-hint" />} />
+            onChange={e => setDate(e.target.value)} />} />
+        {date !== today && (
+          <p className="band-note fee-past">
+            Using the mid-market rate from {dayText}.
+            <button type="button" className="fee-live" onClick={() => { setDate(today); document.getElementById('rate-date').focus(); }}>Use live rates</button>
+          </p>
+        )}
       </Band>
 
       <main className="page">
@@ -113,7 +113,7 @@ export default function MarginCalculator() {
         {status === 'ready' && (missing
           ? <p className="status" role="status">We don’t have a rate for {currencyName(missing)} on this date. Please choose another currency or date.</p>
           : result
-            ? <Result result={result} sent={sent} received={received} otherFees={otherFees} from={sendCurrency} to={recvCurrency} />
+            ? <Result result={result} sent={sent} received={received} transferFee={transferFee} from={sendCurrency} to={recvCurrency} />
             : <p className="status">Enter both amounts to see the fee.</p>)}
 
         <p className="fee-info muted">

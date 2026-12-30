@@ -140,7 +140,7 @@ You send 2,000 GBP to an account in euros, your bank adds a 15 GBP fee on top, a
 
 [[fee-demo]]
 
-If your bank took its fee out of the 2,000 GBP instead, leave **Other fees paid** empty, because the hidden fee already includes it. If another bank takes money along the way, less arrives, so the rate looks worse than it was.
+If your bank took its fee out of the 2,000 GBP instead, leave **Transfer fee** empty, because the hidden fee already includes it. If another bank takes money along the way, less arrives, so the rate looks worse than it was.
 
 ## Is that a lot?
 

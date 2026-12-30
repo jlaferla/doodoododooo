@@ -14,12 +14,12 @@ const PATH  = `/blog/${SLUG}`;
 const post  = getPost(SLUG);
 const RATES = { USD: 1, GBP: 0.75, EUR: 0.87 }; // 0.87 / 0.75 = 1.16, the guide's example rate
 // The result, as it reads on the Fee Checker and in the demo
-const RESULT = 'Hidden fee58.00 EUR2.50%. Typical retail \\(≈ 50.00 GBP\\)0%1%3%5%10%\\+Other fees15.00 GBPTotal cost65.00 GBP3.23% of the 2,015.00 GBP you paid';
+const RESULT = 'Hidden fee58.00 EUR2.50%. Typical retail \\(≈ 50.00 GBP\\)0%1%3%5%10%\\+Transfer fee15.00 GBPTotal cost65.00 GBP3.23% of the 2,015.00 GBP you paid';
 const STEPS = [
-  'Under You sent, enter 2,000 and pick GBP. Leave out the 15 GBP fee for now.',
+  'Under You sent, enter 2,000 and pick GBP. Leave out the fee, as it has its own box.',
+  'Your bank added a 15 GBP fee on top, so enter 15 under Transfer fee.',
   'Under They received, enter the 2,262 that arrived and pick EUR.',
   'Set Rate from to the day your bank set the rate. Our mid-market rate of 1.1600 is made up.',
-  'Under Other fees paid, enter 15. This box is only for fees on top of what you sent.',
   'The exchange rate hid a fee of 58.00 EUR. That is 2.50%, or about 50.00 GBP. We call that typical retail.',
   'With the 15.00 GBP fee, the transfer cost 65.00 GBP in total. That is 3.23% of the 2,015.00 GBP you paid.',
 ];
@@ -60,7 +60,7 @@ test('is in the list of guides, the sitemap and the structured data', () => {
 });
 
 test('the text, the demo and the maths give the same numbers', () => {
-  expect(EXAMPLE).toEqual({ midRate: 1.16, sent: 2000, from: 'GBP', received: 2262, to: 'EUR', otherFees: 15 });
+  expect(EXAMPLE).toEqual({ midRate: 1.16, sent: 2000, from: 'GBP', received: 2262, to: 'EUR', transferFee: 15 });
   expect(post.content).toContain('You send 2,000 GBP to an account in euros, your bank adds a 15 GBP fee on top, and 2,262 EUR arrives.');
   // 2,000 × 1.16 = 2,320; 58 EUR short, 2.5%, or 50 GBP; 50 + 15 = 65 of 2,015
   const result = checkFee(EXAMPLE);
@@ -75,7 +75,7 @@ test('the text, the demo and the maths give the same numbers', () => {
 });
 
 test('the text says what the demo cannot show, and has no old limits or long lists of steps', () => {
-  expect(post.content).toContain('leave **Other fees paid** empty, because the hidden fee already includes it');
+  expect(post.content).toContain('leave **Transfer fee** empty, because the hidden fee already includes it');
   expect(post.content).toContain('If another bank takes money along the way, less arrives, so the rate looks worse than it was.');
   expect(JSON.stringify(post)).not.toMatch(/8 March|2026-03-08|## Add the separate fees|## When the rate looks worse/);
 });
@@ -109,7 +109,7 @@ describe('the demo', () => {
   const step   = () => demo().querySelector('[aria-current="step"]').textContent;
   const button = name => within(demo()).queryByRole('button', { name });
   const pass   = ms => act(() => { jest.advanceTimersByTime(ms); });
-  const last   = ['2,000', 'GBP', '2,262', 'EUR', '14 May', '15'];
+  const last   = ['2,000', 'GBP', '15', '2,262', 'EUR', '14 May'];
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -131,7 +131,7 @@ describe('the demo', () => {
     open(PATH);
     scrollTo(false);
     pass(5000);
-    expect([step(), ...fields()]).toEqual(['1', '0', 'USD', '0', 'EUR', 'Today', '0']);
+    expect([step(), ...fields()]).toEqual(['1', '0', 'USD', '0', '0', 'EUR', 'Today']);
     scrollTo(true);
     pass(1100);
     expect(fields()[0]).toBe('20');
@@ -160,17 +160,17 @@ describe('the demo', () => {
     fireEvent.click(button('Play'));
     pass(4000);
     expect(step()).toBe('3');
-    fireEvent.click(button('Step 4: Other fees paid'));
+    fireEvent.click(button('Step 4: Rate from'));
     pass(60000);
     expect([step(), ...fields()]).toEqual(['4', ...last]);
     expect(demo().querySelector('.demo-captions .is-on')).toHaveTextContent('4 of 6 ' + STEPS[3]);
     fireEvent.click(button('Step 1: You sent'));
-    expect(fields()).toEqual(['2,000', 'GBP', '0', 'EUR', 'Today', '0']);
+    expect(fields()).toEqual(['2,000', 'GBP', '0', '0', 'EUR', 'Today']);
   });
 
   test('does not start by itself after a reader has picked a step', () => {
     open(PATH);
-    fireEvent.click(button('Step 2: They received'));
+    fireEvent.click(button('Step 2: Transfer fee'));
     scrollTo(true);
     pass(60000);
     expect(step()).toBe('2');
@@ -221,7 +221,7 @@ test('the example works in the Fee Checker, which links to the guide', async () 
   type('You sent', '2000');
   type('They received', '2262');
   await waitFor(() => expect(document.querySelector('.fee-main')).toHaveTextContent('Hidden fee58.00 EUR2.50%. Typical retail (≈ 50.00 GBP)'));
-  type('Other fees paid', '15');
+  type(/^Transfer fee/, '15');
   expect(document.querySelector('.fee-main')).toHaveTextContent(new RegExp(`^${RESULT}Partner link`));
   expect(document.querySelector('.fee-card')).toHaveTextContent('Mid-market rate1.1600Rate you got1.1310Should have been2,320.00 EURArrived2,262.00 EUR');
   fireEvent.click(screen.getByRole('link', { name: post.title }));

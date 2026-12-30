@@ -67,13 +67,6 @@
 .demo summary { min-height: 44px; padding-block: 9px; font-weight: 600; cursor: pointer; }
 .demo ol { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px 1.3em; }
 
-@media (min-width: 461px) { /* the frame is narrower than the page, so what was sent and what arrived have a row each */
-  .demo .row-break { display: block; flex-basis: 100%; }
-  .demo .row-break + .field, .demo .row-break + .field + .field { margin-top: -14px; }
-  .demo .fee-fields .field.amount { flex-basis: 150px; }
-  .demo .fee-fields .field.day { flex-basis: 130px; }
-}
-@media (min-width: 641px) { .demo .fee-fields .field.day { margin-top: -14px; } }
 @media (max-width: 640px) {
   .prose .bands { grid-template-columns: 1fr 1fr; }
   .route { grid-template-columns: minmax(0, 1fr); }
