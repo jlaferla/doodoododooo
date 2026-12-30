@@ -7,6 +7,8 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 ## [Unreleased]
 
 ### Added
+- Backup rates: when ExchangeRate-API's rates are missing or more than 36 hours old, the site uses Frankfurter's until they are back. Backup rates are not kept in our history
+- Rates are compared with Frankfurter's once a day, and a less common currency is left out while the two are more than 1.5 times apart
 - Backend tests (`back/tests/`)
 - CSV and JSON exports include each currency's ISO numeric code and minor unit; amounts use that number of decimals, and CSV fields with commas are quoted
 - Charts: slider, touch and keyboard to compare any day, best and worst day to send, average, and an amount to compare
