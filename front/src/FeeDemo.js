@@ -17,15 +17,15 @@ const money  = (value, code) => <strong className="nowrap">{formatAmount(value, 
 const whole  = value => withCommas(String(value));
 
 const STEPS = [
-  { name: 'You sent', ms: 5000,
+  { name: 'You sent', ms: 6500,
     text: <>Under <strong>You sent</strong>, enter {whole(sent)} and pick {from}. Leave out the {otherFees} {from} fee for now.</> },
   { name: 'They received', ms: 4500,
     text: <>Under <strong>They received</strong>, enter the {whole(received)} that arrived and pick {to}.</> },
   { name: 'Rate from', ms: 5000,
     text: <>Set <strong>Rate from</strong> to the day your bank set the rate. Our mid-market rate of {formatRate(midRate)} is made up.</> },
-  { name: 'Other fees paid', ms: 4000,
+  { name: 'Other fees paid', ms: 5500,
     text: <>Under <strong>Other fees paid</strong>, enter {otherFees}. This box is only for fees on top of what you sent.</> },
-  { name: 'Hidden fee', ms: 5000,
+  { name: 'Hidden fee', ms: 6500,
     text: <>The exchange rate hid a fee of {money(result.costReceived, to)}. That is {result.marginPct.toFixed(2)}%, or about {formatAmount(result.costSent, from)} {from}. We call that {feeBand(result.marginPct).toLowerCase()}.</> },
   { name: 'Total cost', ms: 1000,
     text: <>With the {formatAmount(otherFees, from)} {from} fee, the transfer cost {money(cost.total, from)} in total. That is {cost.pct.toFixed(2)}% of the {formatAmount(cost.paid, from)} {from} you paid.</> },

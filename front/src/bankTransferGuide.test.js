@@ -140,19 +140,19 @@ describe('the demo', () => {
     expect([...new Set(seen)]).toEqual(['1', '2', '3', '4', '5', '6']);
     const seconds = seen.indexOf('6') / 2;
     expect(seconds).toBeGreaterThan(20);
-    expect(seconds).toBeLessThan(25);
+    expect(seconds).toBeLessThan(30);
     expect(fields()).toEqual(last);
     expect(button('Replay')).toBeInTheDocument();
     fireEvent.click(button('Replay'));
     expect([step(), fields()[0]]).toEqual(['1', '0']);
-    pass(30000);
+    pass(35000);
     expect(step()).toBe('6');
   });
 
   test('pauses, goes on, and lets readers pick a step', () => {
     open(PATH);
     scrollTo(true);
-    pass(6500);
+    pass(8000);
     fireEvent.click(button('Pause'));
     const before = fields();
     pass(60000);
@@ -191,7 +191,7 @@ describe('the demo', () => {
     open(PATH);
     global.fetch.mockClear();
     scrollTo(true);
-    pass(30000);
+    pass(35000);
     const frame = demo().querySelector('.demo-window');
     expect(frame).toHaveAttribute('aria-hidden', 'true');
     expect(frame.querySelectorAll('a, button, input, select, textarea, img, [tabindex], [aria-live]')).toHaveLength(0);
