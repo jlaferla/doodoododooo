@@ -153,12 +153,30 @@ export function sortCodes(codes, { sortBy, order, rates }) {
 }
 
 // ── Charts ──────────────────────────────────────────────────────────────────
-// Frankfurter only covers ~30 ECB currencies
-export const CHARTED = [
-  'AUD','BGN','BRL','CAD','CHF','CNY','CZK','DKK','EUR','GBP',
-  'HKD','HUF','IDR','ILS','INR','ISK','JPY','KRW','MXN','MYR',
-  'NOK','NZD','PHP','PLN','RON','SEK','SGD','THB','TRY','USD','ZAR',
-];
+// Frankfurter covers nearly every currency. These are the exceptions, apart from SVC, which it has but which
+// the US dollar replaced.
+const UNCHARTED = ['CLF','CUC','MRO','STD','SVC','VEF'];
+export const CHARTED = Object.keys(currencyMapping).filter(c => !EXCLUDED.includes(c) && !UNCHARTED.includes(c));
+
+// Older rates are in a different unit: Syria dropped two zeros from the pound in January 2026
+const HISTORY_FROM = { SYP: '2026-01-07' };
+
+const isDay = text => {
+  const d = new Date(text);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
+};
+
+// Frankfurter's rows as points to draw: usable ones from `start` to `end` only, oldest first, one a day
+export function historyPoints(rows, { from, to, start, end }) {
+  if (!Array.isArray(rows)) throw new Error('No history in the reply');
+  const good = rows.filter(r => r?.quote === to && isDay(r.date) && isNumber(r.rate) && r.rate > 0);
+  if (rows.length && !good.length) throw new Error('No usable history in the reply');
+  const byDay = new Map(good.map(({ date, rate }) => [date, { date, rate }]));
+  // When `start` has no rate, the reply also has the last one before it
+  return [...byDay.values()]
+    .filter(p => p.date >= start && p.date <= end && [from, to].every(c => p.date >= (HISTORY_FROM[c] || '')))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
 
 // Where the "Charts" link goes: the visitor's currency against the first common one that differs
 export const chartLink = base => {
@@ -177,12 +195,22 @@ export const pairFrom = (to, state) => {
 const DAY = 86400000;
 const daysBetween = (from, to) => (new Date(to) - new Date(from)) / DAY;
 
-// What the charted points say about the change. Weekends and holidays leave gaps of a few days,
-// so only longer ones count as history that starts late or has ended.
+const hasEnded = (points, end) => daysBetween(points[points.length - 1].date, end) > 10;
+
+// Charts and today's rates have different sources. True when they are too far apart to pass as the same rate,
+// whichever way round the pair is.
+export function sourcesDiffer(points, liveRate, end) {
+  if (!liveRate || hasEnded(points, end)) return false;
+  const ratio = points[points.length - 1].rate / liveRate;
+  return Math.max(ratio, 1 / ratio) > 1.05;
+}
+
+// What the charted points say about the change. Some currencies have no rates at weekends and on holidays,
+// so only gaps longer than that count as history that starts late or has ended.
 export function describeChange({ points, from, to, start, end, ago }) {
   const first = points[0];
   const last  = points[points.length - 1];
-  if (daysBetween(last.date, end) > 10) return `Past rates for ${from} to ${to} end on ${formatDate(last.date)}.`;
+  if (hasEnded(points, end)) return `Past rates for ${from} to ${to} end on ${formatDate(last.date)}.`;
   if (points.length < 2) return '';
   const change = (last.rate / first.rate - 1) * 100;
   const late   = daysBetween(start, first.date) > 5;

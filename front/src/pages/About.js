@@ -8,7 +8,7 @@ function About() {
       <p>
         FX Ping is a free currency converter and FX margin calculator. It lets you check live
         exchange rates across 150+ currencies, apply a custom margin to see the real cost of
-        a conversion, and view historical rate charts going back years.
+        a conversion, and view historical rate charts going back up to a year.
       </p>
       <p>
         It was built as a clean, fast alternative to the bloated converter tools that dominate
@@ -29,9 +29,8 @@ function About() {
       <p>
         Historical rate charts use{' '}
         <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>,
-        an open-source API that tracks the official reference rates published by the{' '}
-        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener noreferrer">European Central Bank</a>{' '}
-        each business day at ~16:00 CET. ECB rates cover ~32 major currencies.
+        an open-source API that blends the official daily rates published by central banks and other
+        official sources. The charts are for reference, not transaction pricing.
       </p>
     </LegalPage>
   );

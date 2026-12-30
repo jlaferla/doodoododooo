@@ -400,9 +400,9 @@ Because they can't hedge their risk over the weekend (markets are closed), they 
 
 ## The ECB rate and FX Ping's charts
 
-The European Central Bank publishes official reference rates each business day at around 4pm Frankfurt time. On weekends, no new rate is published — so the Saturday and Sunday rates in FX Ping's historical charts show Friday's ECB rate, repeated.
+The European Central Bank publishes official reference rates each business day at around 4pm Frankfurt time. On weekends, it publishes no new rate.
 
-This isn't a bug — it's an accurate reflection of the fact that no official rate exists on those days.
+FX Ping's charts blend official rates from many central banks and other official sources, not only the ECB. For many currencies they have a point for Saturday and Sunday too. The main markets are still closed on those days, so don't read a weekend point as a rate you could have traded at.
 
 ## What this means practically
 
@@ -521,7 +521,7 @@ This matters if you're thinking in your home currency. A British person should s
 
 ## The historical chart pages
 
-Clicking any currency takes you to its chart page, showing how the rate has moved over the past year (or more, as FX Ping's own database grows). The Y-axis shows the rate, the X-axis shows time, and a hover tooltip shows the exact rate on any given date.
+Clicking any currency takes you to its chart page, showing how the rate has moved over periods from the last 7 days to the last year. The Y-axis shows the rate, the X-axis shows time, and a hover tooltip shows the exact rate on any given date.
 
 A rising line means the base currency strengthened against that pair. A falling line means it weakened. That simple visual tells you more about a currency's trajectory than any single number.
 

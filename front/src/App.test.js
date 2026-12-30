@@ -3,14 +3,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
-import { formatDate } from './fx';
+import { CHARTED, formatDate } from './fx';
 
 // Units of each currency per 1 USD
-const RATES = { USD: 1, EUR: 0.8, GBP: 0.75, JPY: 160, KWD: 0.3, VND: 25400, AED: 3.6725, CLF: 0.02, INR: 90 };
+const RATES = { USD: 1, EUR: 0.8, GBP: 0.75, JPY: 160, KWD: 0.3, VND: 25400, AED: 3.6725, CLF: 0.02, INR: 90, ZWG: 2 };
 const LIVE  = { base_code: 'USD', time_last_update_utc: 'Tue, 29 Dec 2026 00:00:01 +0000', conversion_rates: RATES };
 // Four days of USD → GBP: average (0.70 + 0.80 + 0.72 + 0.77) / 4 = 0.7475; change 0.77 / 0.70 = +10%
 const day = ago => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
-const HISTORY = { rates: { [day(90)]: { GBP: 0.70 }, [day(60)]: { GBP: 0.80 }, [day(30)]: { GBP: 0.72 }, [day(1)]: { GBP: 0.77 } } };
+const rows = (quote, rates, base = 'USD') => Object.entries(rates).map(([date, rate]) => ({ date, base, quote, rate }));
+const HISTORY = rows('GBP', { [day(90)]: 0.70, [day(60)]: 0.80, [day(30)]: 0.72, [day(1)]: 0.77 });
 
 const reply = (body, status = 200) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
 const badJSON = status => Promise.resolve({ ok: status < 400, status, json: () => Promise.reject(new SyntaxError('Unexpected token <')) });
@@ -20,9 +21,9 @@ beforeEach(() => {
   localStorage.clear();
   answers = { rates: () => reply(LIVE), historical: () => reply(LIVE), chart: () => reply(HISTORY), news: () => reply({}, 404) };
   global.fetch = jest.fn(url =>
-    url.includes('/rates/historical') ? answers.historical(url)
-      : url.includes('/rates') ? answers.rates(url)
-        : url.includes('frankfurter') ? answers.chart(url) : answers.news(url));
+    url.includes('frankfurter') ? answers.chart(url)
+      : url.includes('/rates/historical') ? answers.historical(url)
+        : url.includes('/rates') ? answers.rates(url) : answers.news(url));
 });
 
 const open = path => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
@@ -359,7 +360,7 @@ describe('charts', () => {
     answers.chart = () => new Promise(resolve => { sendYear = () => resolve({ ok: true, status: 200, json: () => Promise.resolve(HISTORY) }); });
     userEvent.click(screen.getByRole('button', { name: 'Last year' }));
     expect(screen.queryByText('over 4 rates')).not.toBeInTheDocument();
-    answers.chart = () => reply({ rates: { [day(2)]: { GBP: 0.5 }, [day(1)]: { GBP: 0.5 } } });
+    answers.chart = () => reply(rows('GBP', { [day(2)]: 0.5, [day(1)]: 0.5 }));
     userEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
     expect(await screen.findByText('over 2 rates')).toBeInTheDocument();
     sendYear();
@@ -371,21 +372,21 @@ describe('charts', () => {
 
   test('history that starts late, has one rate, has ended or is missing', async () => {
     const show = async rates => {
-      answers.chart = rates ? () => reply({ rates }) : () => reply({ message: 'not found' }, 404);
+      answers.chart = rates ? () => reply(rows('GBP', rates)) : () => reply({ message: 'not found' }, 404);
       const page = open('/currency/GBP');
       await waitFor(() => expect(screen.queryByText('Loading chart…')).not.toBeInTheDocument());
       return page;
     };
-    let page = await show({ [day(40)]: { GBP: 0.8 }, [day(1)]: { GBP: 0.76 } });
+    let page = await show({ [day(40)]: 0.8, [day(1)]: 0.76 });
     expect(screen.getByText(`USD buys 5.0% less GBP since ${formatDate(day(40))}.`)).toBeInTheDocument();
     page.unmount();
 
-    page = await show({ [day(1)]: { GBP: 0.8 } });
+    page = await show({ [day(1)]: 0.8 });
     expect(document.querySelector('.cd-story')).not.toBeInTheDocument();
     expect(screen.queryByText('Change')).not.toBeInTheDocument();
     page.unmount();
 
-    page = await show({ [day(89)]: { GBP: 0.8 }, [day(50)]: { GBP: 0.8 } });
+    page = await show({ [day(89)]: 0.8, [day(50)]: 0.8 });
     expect(screen.getByText(`Past rates for USD to GBP end on ${formatDate(day(50))}.`)).toBeInTheDocument();
     page.unmount();
 
@@ -394,10 +395,78 @@ describe('charts', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
+  test('says where the rate is from when today’s rates cannot be loaded', async () => {
+    answers.rates = () => reply({}, 500);
+    open('/currency/GBP');
+    await waitFor(() => expect(big()).toBe('1 USD buys 0.7700 GBP'));
+    expect(document.querySelector('.cd-story')).toHaveTextContent(/This rate comes from the chart source\.$/);
+    expect(screen.queryByRole('link', { name: 'Convert an amount' })).not.toBeInTheDocument();
+  });
+
   test('a currency without charts still shows its rate', async () => {
-    open('/currency/AED');
-    await waitFor(() => expect(big()).toBe('1 USD buys 3.6725 AED'));
+    open('/currency/CLF');
+    await waitFor(() => expect(big()).toBe('1 USD buys 0.0200 CLF'));
     expect(screen.getByText('Historical data not available')).toBeInTheDocument();
+    expect(screen.getByText('We don’t have a chart for Unidad de Fomento (CLF).')).toBeInTheDocument();
+    expect(global.fetch.mock.calls.filter(([url]) => url.includes('frankfurter'))).toEqual([]);
+    expect(screen.queryByText(/Charts use/)).not.toBeInTheDocument();
+  });
+
+  test('a retired currency has neither a chart nor a claim about today’s rate', async () => {
+    open('/currency/BGN');
+    await waitFor(() => expect(big()).toBe('USD to BGN'));
+    expect(screen.getByText('We don’t have a chart for Bulgarian lev (BGN).')).toBeInTheDocument();
+    expect(screen.queryByText(/We have today’s rate/)).not.toBeInTheDocument();
+  });
+
+  test('a peg draws a flat chart with one point a day', async () => {
+    answers.chart = () => reply(rows('AED', Object.fromEntries([...Array(91)].map((_, i) => [day(i), 3.6725]))));
+    open('/currency/AED');
+    expect(await screen.findByText('About the same as 3 months ago.')).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledWith(`https://api.frankfurter.dev/v2/rates?base=USD&quotes=AED&from=${day(90)}&to=${day(0)}`);
+    expect(screen.getByRole('img', { name: /Line chart of USD to AED/ })).toBeInTheDocument();
+    expect(screen.getByText('over 91 rates')).toBeInTheDocument();
+    expect(screen.getByText(`Today, ${formatDate(day(0))}`)).toBeInTheDocument();
+    expect(document.querySelectorAll('.chart-tick')).toHaveLength(1);
+    expect(screen.queryByText(/different sources/)).not.toBeInTheDocument();
+  });
+
+  test('says so when the chart and today’s rate are far apart', async () => {
+    answers.chart = () => reply(rows('INR', { [day(90)]: 98, [day(1)]: 100 })); // today's rate is 90
+    const page = open('/currency/INR');
+    expect(await screen.findByText(/different sources/)).toHaveTextContent(
+      'The chart and the rate at the top come from different sources, and they disagree. The chart’s latest rate is 1 USD = 100.0000 INR. Use the chart for the trend, not the exact rate.');
+    page.unmount();
+    answers.chart = () => reply(rows('INR', { [day(90)]: 98, [day(40)]: 100 }));
+    open('/currency/INR');
+    expect(await screen.findByText(/Past rates for USD to INR end on/)).toBeInTheDocument();
+    expect(screen.queryByText(/different sources/)).not.toBeInTheDocument();
+  });
+
+  test('nothing for the pair is not an error, a busy source is', async () => {
+    for (const none of [() => reply([]), () => reply(rows('GBP', { [day(95)]: 0.8 })), () => reply({ message: 'unknown' }, 422)]) {
+      answers.chart = none;
+      const page = open('/currency/GBP');
+      expect(await screen.findByText(/There are no past rates for USD to GBP/)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      page.unmount();
+    }
+    answers.chart = () => reply({ message: 'busy' }, 503);
+    open('/currency/GBP');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t load past rates for USD to GBP.');
+    answers.chart = () => reply(HISTORY);
+    userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('over 4 rates')).toBeInTheDocument();
+  });
+
+  test('the pickers list every charted currency, common ones first', async () => {
+    open('/currency/GBP');
+    await screen.findByText('over 4 rates');
+    userEvent.click(screen.getByLabelText('To', { selector: 'button' }));
+    const codes = screen.getAllByRole('option').map(option => option.querySelector('.cdd-code').textContent);
+    expect(codes).toHaveLength(CHARTED.length - 1); // all but USD, the other half of the pair
+    expect(codes.slice(0, 4)).toEqual(['EUR', 'GBP', 'AED', 'INR']);
+    expect(codes).toContain('ZWG');
   });
 
   test('old news is hidden, recent news is shown', async () => {
@@ -411,6 +480,50 @@ describe('charts', () => {
     answers.news = () => news(6);
     open('/currency/GBP');
     expect(await screen.findByText('Sample headline')).toBeInTheDocument();
+  });
+});
+
+describe('Zimbabwe Gold, which our rates source has wrong', () => {
+  test('the converter, rates table and fee checker leave it out, also for past dates', async () => {
+    let page = open('/?to=ZWG');
+    expect(await screen.findByText('We don’t have a rate for Zimbabwe Gold today. Please choose another currency.')).toBeInTheDocument();
+    expect(big()).toBe('1,000 USD to ZWG');
+    userEvent.click(screen.getByLabelText('From', { selector: 'button' }));
+    expect(screen.getAllByRole('option')).toHaveLength(Object.keys(RATES).length - 1);
+    page.unmount();
+
+    page = open('/rates?base=ZWG');
+    await screen.findByText('Kuwaiti dinar');
+    expect(big()).toBe('1,000 USD in every currency');
+    expect(screen.queryByText('Zimbabwe Gold')).not.toBeInTheDocument();
+    page.unmount();
+
+    open('/fee-checker');
+    await screen.findByText('Enter both amounts to see the fee.');
+    type('Rate from', '2026-05-05');
+    await screen.findByText('Enter both amounts to see the fee.');
+    userEvent.click(screen.getByLabelText('Currency sent', { selector: 'button' }));
+    expect(screen.getAllByRole('option').map(option => option.textContent).join()).not.toMatch(/ZWG/);
+  });
+
+  test('its page uses the charted rate, and does not link to tools without it', async () => {
+    answers.chart = () => reply(rows('ZWG', { [day(90)]: 26, [day(1)]: 26.3 }));
+    open('/currency/ZWG');
+    await waitFor(() => expect(big()).toBe('1 USD buys 26.3000 ZWG'));
+    expect(screen.getByRole('img', { name: /Line chart of USD to ZWG/ })).toBeInTheDocument();
+    expect(screen.queryByText(/different sources/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Convert an amount' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Check a fee' })).not.toBeInTheDocument();
+    expect(document.querySelector('.cd-story')).toHaveTextContent('USD buys 1.2% more ZWG than 3 months ago. This rate comes from the chart source.');
+  });
+
+  test('as the saved currency, the converter starts with another one', async () => {
+    localStorage.setItem('fxping_base', 'ZWG');
+    const page = open('/');
+    await waitFor(() => expect(big()).toBe('1,000 USD is 800.00 EUR'));
+    page.unmount();
+    open('/?to=USD');
+    await waitFor(() => expect(big()).toBe('1,000 EUR is 1,250.00 USD'));
   });
 });
 

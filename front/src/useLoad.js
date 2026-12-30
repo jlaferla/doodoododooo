@@ -13,11 +13,15 @@ export async function getJSON(url) {
   return res.json();
 }
 
+// Our rates source has these wrong, so they are left out everywhere. ZWG (Zimbabwe Gold): on 30 December 2026 it
+// gave 2.0 per US dollar, when Zimbabwe's published rate was about 26. Remove it here once the two agree.
+const WRONG = ['ZWG'];
+
 // Rejects when the reply has no usable rates, and leaves out any currency without one
 export async function getRates(path = '/rates') {
   const json = await getJSON(`${API}${path}`);
   const rates = Object.fromEntries(
-    Object.entries(json?.conversion_rates || {}).filter(([, rate]) => typeof rate === 'number' && rate > 0)
+    Object.entries(json?.conversion_rates || {}).filter(([code, rate]) => typeof rate === 'number' && rate > 0 && !WRONG.includes(code))
   );
   if (!Object.keys(rates).length) throw new Error('No rates in the reply');
   return { ...json, conversion_rates: rates };

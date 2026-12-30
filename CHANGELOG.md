@@ -19,6 +19,9 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Frontend tests for formatting, conversion, margin, Fee Checker and sorting, and for each page with a mocked API
 
 ### Changed
+- Charts cover 153 currencies instead of 31, with daily rates from Frankfurter's blend of official sources, and say so when they are more than 5% from today's rate
+- Zimbabwe Gold (ZWG) is left out of the converter, rates table, exports and Fee Checker while our rates source has it wrong; its page uses the charted rate
+- The router is updated and unused packages are removed
 - New design: navy and yellow in light mode, black and yellow in dark mode, with the menu always visible
 - The converter and rates page start with 1,000 instead of 1
 - Rates below 0.01 show 6 decimals, on screen and in exports; a rate is never shown as zero unless it is zero

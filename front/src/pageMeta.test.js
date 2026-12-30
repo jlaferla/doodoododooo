@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { blogPosts } from './blogPosts';
 import currencyMapping from './currencyMapping.json';
+import { CHARTED } from './fx';
 import { KEYWORDS, allPages, metaFor } from './pageMeta';
 
 const HEAD  = readFileSync('public/index.html', 'utf8').match(/<head>([^]*)<\/head>/)[1].replace(/<script>[^]*?<\/script>/g, '');
@@ -41,12 +42,26 @@ describe('texts', () => {
     const title = (path, state) => metaFor(path, state).title;
     expect(title('/currency/GBP')).toBe('US dollar to pound sterling (USD/GBP) rate and chart | FX Ping');
     expect(title('/currency/USD')).toBe('Euro to US dollar (EUR/USD) rate and chart | FX Ping');
-    expect(title('/currency/AED')).toBe('US dollar to UAE dirham (USD/AED) exchange rate | FX Ping');
+    expect(title('/currency/AED')).toBe('US dollar to UAE dirham (USD/AED) rate and chart | FX Ping');
+    expect(title('/currency/CLF')).toBe('US dollar to Unidad de Fomento (USD/CLF) exchange rate | FX Ping');
     expect(title('/currency/GBP', { base: 'JPY' })).toBe('Japanese yen to pound sterling (JPY/GBP) rate and chart | FX Ping');
-    expect(title('/currency/GBP', { base: 'AED' })).toBe(title('/currency/GBP'));
-    expect(title('/currency/GBP', { base: 'AED', swapped: true })).toBe('UAE dirham to pound sterling (AED/GBP) exchange rate | FX Ping');
+    expect(title('/currency/GBP', { base: 'CLF' })).toBe(title('/currency/GBP'));
+    expect(title('/currency/GBP', { base: 'CLF', swapped: true })).toBe('Unidad de Fomento to pound sterling (CLF/GBP) rate | FX Ping');
+    ['IRR', 'XCG', 'ZWG'].forEach(code => expect(title(`/currency/${code}`)).toMatch(/rate and chart/));
     // Retired: nothing about a rate
     expect(JSON.stringify(metaFor('/currency/HRK'))).not.toMatch(/rate |chart/);
+  });
+
+  test('every pair fits, whichever currency the visitor came with', () => {
+    const long = CHARTED.flatMap(to => CHARTED.map(base => metaFor(`/currency/${to}`, { base })))
+      .filter(({ title, description }) => title.length > 65 || description.length > 155);
+    expect(long.map(({ title }) => title)).toEqual([]);
+    expect(metaFor('/currency/BAM').title).toBe('USD to BAM: Bosnia and Herzegovina convertible mark chart');
+  });
+
+  test('search engines get every currency with a chart, and CLF, which only has a rate', () => {
+    const listed = pages.filter(page => page.listed && page.path.startsWith('/currency/')).map(page => page.path.slice(10));
+    expect(listed.sort()).toEqual([...CHARTED, 'CLF'].sort());
   });
 
   test('other ways to write an address lead to one', () => {
