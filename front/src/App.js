@@ -6,6 +6,7 @@ import { PageViews } from './analytics';
 import { load, save } from './storage';
 import Header from './Header';
 import Footer from './Footer';
+import Head from './Head';
 import Converter from './pages/Converter';
 import Rates from './pages/Rates';
 import MarginCalculator from './pages/MarginCalculator';
@@ -19,15 +20,6 @@ import Terms from './pages/Terms';
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-  return null;
-}
-
-function CanonicalUpdater() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    const tag = document.querySelector('link[rel="canonical"]');
-    if (tag) tag.setAttribute('href', `https://fxping.co${pathname}`);
-  }, [pathname]);
   return null;
 }
 
@@ -46,7 +38,7 @@ function App() {
   return (
     <div className="site">
       <ScrollToTop />
-      <CanonicalUpdater />
+      <Head />
       <PageViews />
       <Header base={base} darkMode={darkMode} onToggleDark={() => setDarkMode(v => !v)} />
       <Routes>

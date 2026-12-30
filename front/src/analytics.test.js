@@ -12,6 +12,10 @@ const SITE    = 'https://fxping.co';
 const DEFAULT = 'FX Ping — Live Exchange Rates & Currency Converter';
 const HOME    = 'FX Ping — Free Currency Converter | Live Exchange Rates';
 const FEES    = 'FX Fee Checker — Hidden Exchange Rate Fee Calculator | FX Ping';
+const RATES   = 'Exchange rates for 150+ currencies, updated daily | FX Ping';
+const EURO    = 'US dollar to euro (USD/EUR) rate and chart | FX Ping';
+const GUIDES  = 'Exchange rates in plain English: guides and news | FX Ping';
+const ABOUT   = 'About FX Ping: where our exchange rates come from';
 
 const LIVE = { base_code: 'USD', conversion_rates: { USD: 1, EUR: 0.8, GBP: 0.75, JPY: 160, KWD: 0.3, AED: 3.6725 } };
 const day  = ago => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
@@ -89,8 +93,8 @@ describe('page views', () => {
     await follow('Guides');
     await follow('About');
     const seen = [
-      [`${SITE}/`, HOME], [`${SITE}/rates`, DEFAULT], [`${SITE}/fee-checker`, FEES],
-      [`${SITE}/currency/EUR`, DEFAULT], [`${SITE}/blog`, DEFAULT], [`${SITE}/about`, DEFAULT],
+      [`${SITE}/`, HOME], [`${SITE}/rates`, RATES], [`${SITE}/fee-checker`, FEES],
+      [`${SITE}/currency/EUR`, EURO], [`${SITE}/blog`, GUIDES], [`${SITE}/about`, ABOUT],
     ];
     expect(views()).toEqual(seen);
     expect(events('page_view').map(v => v.page_referrer)).toEqual(['', ...seen.slice(0, -1).map(([url]) => url)]);
@@ -103,7 +107,7 @@ describe('page views', () => {
     };
     await go(-3);
     await go(1);
-    expect(views().slice(6)).toEqual([[`${SITE}/fee-checker`, FEES], [`${SITE}/currency/EUR`, DEFAULT]]);
+    expect(views().slice(6)).toEqual([[`${SITE}/fee-checker`, FEES], [`${SITE}/currency/EUR`, EURO]]);
   });
 
   test('/currency/X to /currency/Y, articles and an unknown currency', async () => {
@@ -122,10 +126,10 @@ describe('page views', () => {
   });
 
   test.each([
-    ['/currency/XXX', '/currency/XXX', DEFAULT],
+    ['/currency/XXX', '/currency/XXX', 'Currency not found | FX Ping'],
     ['/no-such-page?amount=5', '/', HOME],
     ['/margin?utm_source=x&amount=5', '/fee-checker?utm_source=x', FEES],
-    ['/blog/no-such-post', '/blog', DEFAULT],
+    ['/blog/no-such-post', '/blog', GUIDES],
   ])('%s counts once, as the page it shows', async (path, url, title) => {
     await visit(path);
     expect(views()).toEqual([[SITE + url, title]]);
@@ -136,7 +140,7 @@ describe('page views', () => {
     await visit('/about');
     render(<MemoryRouter initialEntries={['/margin']}><PageViews /></MemoryRouter>);
     await settle();
-    expect(views()).toEqual([[`${SITE}/about`, DEFAULT]]);
+    expect(views()).toEqual([[`${SITE}/about`, ABOUT]]);
   });
 
   test('none for typing, address changes in the query, sorting or the theme', async () => {

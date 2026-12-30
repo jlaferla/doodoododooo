@@ -7,7 +7,7 @@ import RateChart, { chartShape } from '../RateChart';
 import currencyMapping from '../currencyMapping.json';
 import {
   CHARTED, clipDecimals, crossRate, currencyName, currencyNameInline, describeChange, formatAmount, formatDate, formatInputAmount, formatRate,
-  minorUnits,
+  minorUnits, pairFrom,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, SwapButton } from '../ui';
 import { getJSON, useLoad, useRates } from '../useLoad';
@@ -277,11 +277,7 @@ export default function CurrencyDetail() {
     );
   }
 
-  // The base comes from the page the visitor was on. One we can't chart falls back to US dollars
-  // (or euros), unless they asked for it with the swap button.
-  const base   = state?.base;
-  const usable = base !== to && (CHARTED.includes(base) || (state?.swapped && currencyMapping[base]));
-  const from   = usable ? base : to === 'USD' ? 'EUR' : 'USD';
+  const from = pairFrom(to, state);
 
   return <Pair to={to} from={from} meta={meta} supported={CHARTED.includes(to) && CHARTED.includes(from)} />;
 }

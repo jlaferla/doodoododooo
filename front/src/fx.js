@@ -166,6 +166,14 @@ export const chartLink = base => {
   return { to: `/currency/${['USD', 'EUR'].find(c => c !== from)}`, state: { base: from } };
 };
 
+// The base on a currency page. It comes from the page the visitor was on. One we can't chart falls back to
+// US dollars (or euros), unless they asked for it with the swap button.
+export const pairFrom = (to, state) => {
+  const { base, swapped } = state || {};
+  const usable = base !== to && (CHARTED.includes(base) || (swapped && currencyMapping[base]));
+  return usable ? base : to === 'USD' ? 'EUR' : 'USD';
+};
+
 const DAY = 86400000;
 const daysBetween = (from, to) => (new Date(to) - new Date(from)) / DAY;
 
