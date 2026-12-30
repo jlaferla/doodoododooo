@@ -34,7 +34,7 @@ test('renders, with working links and no leftover markup', () => {
   expect(within(article).getAllByRole('link', { name: 'Fee Checker' })[0]).toHaveAttribute('href', '/fee-checker');
   const links = [...article.querySelectorAll('a')].map(a => a.getAttribute('href'));
   const known = allPages().map(page => page.path);
-  expect(links).toHaveLength(10);
+  expect(links).toHaveLength(9);
   links.forEach(href => expect(href.startsWith('https://') || known.includes(href)).toBe(true));
   expect(article.textContent).not.toMatch(/\*|\]\(|## /);
   expect(JSON.stringify([post, metaFor(PATH)])).not.toMatch(/[\u2013\u2014]/); // no long dashes
@@ -53,7 +53,7 @@ test('the numbers in the example are right', () => {
   expect([formatAmount(result.costReceived, 'EUR'), verdict, formatAmount(result.costSent, 'GBP'), formatRate(result.yourRate), formatAmount(result.midReceived, 'EUR')])
     .toEqual(['58.00', '2.50%. Typical retail', '50.00', '1.1310', '2,320.00']);
   expect(post.content).toContain(`- **Hidden fee:** ${formatAmount(result.costReceived, 'EUR')} EUR
-- **Just below it:** ${verdict} (≈ ${formatAmount(result.costSent, 'GBP')} GBP)
+- **Under that amount:** ${verdict} (≈ ${formatAmount(result.costSent, 'GBP')} GBP)
 - **Rate you got:** ${formatRate(result.yourRate)}
 - **Should have been:** ${formatAmount(result.midReceived, 'EUR')} EUR`);
 

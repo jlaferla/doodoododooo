@@ -102,37 +102,35 @@ Whatever you're converting, check today's live rates at [fxping.co](https://fxpi
   {
     slug: "how-to-check-what-your-bank-charged-international-transfer",
     title: "How to check what your bank charged on a transfer abroad",
-    subtitle: "Two amounts and a date are enough to see what the exchange rate cost you",
+    subtitle: "Two amounts and a date show what the exchange rate cost you",
     date: "2026-12-30",
     readTime: "5 min read",
     category: "FX Explained",
     excerpt: "Work out the FX spread and fees on a bank transfer that has already gone through, with a worked example.",
     content: `
-To check the FX spread your bank charged on a completed transfer, divide the amount that arrived by the amount that was exchanged. That is the rate you got. Compare it with the mid-market rate for the day the bank set your rate, and the gap is the spread. Our [Fee Checker](/fee-checker) does this sum for you. Then add any separate fees.
+To check the FX spread your bank charged on a completed transfer, divide the amount that arrived by the amount you sent. That is the rate you got. Then compare it with the [mid-market rate](/blog/what-is-the-mid-market-rate) for the day the bank set your rate, which is the real rate before anyone adds a margin. The gap between the two is the spread. Our [Fee Checker](/fee-checker) does this sum for you. Then add any separate fees.
 
 ## What you need
 
 Look at your statement or the transfer confirmation for:
 
-- **The amount exchanged.** This is in your own currency, before any fee charged on top.
+- **The amount you sent.** This is in your own currency. Leave out any fee charged on top. If a fee was taken out of the money instead, still use the full amount.
 - **The amount that arrived.** This is in the other currency. Ask the person you paid if you aren't sure.
 - **The date your bank set the rate.** It may be earlier than the day the money arrived.
 - **Any fees listed separately.** Note whether each one was added on top or taken out of the money sent.
 
 In the US, you should generally be shown the exchange rate, the total cost and the amount expected to arrive, [before and after you pay](https://www.consumerfinance.gov/consumer-tools/sending-money/).
 
-## Where the cost can sit
+## What you might be paying for
 
-Most transfers carry a cost somewhere. The [World Bank](https://remittanceprices.worldbank.org/) puts the average cost of sending a remittance at 6.36% of the amount sent. That is a worldwide average, not a guide to what your own bank charges.
-
-The cost can come in several parts:
+Most transfers carry a cost somewhere, and it can come in several parts:
 
 - **Rate markup.** This is the gap between the mid-market rate and the rate you got, also called the spread or margin. Canada's consumer agency found that banks there show customers the rate, but [not the markup as a separate cost](https://www.canada.ca/en/financial-consumer-agency/programs/research/banking-fees/currency-conversion-markup.html).
 - **Sending fee.** Your own bank's charge for making the transfer.
 - **Fees along the way.** Another firm that handles the payment, often called an intermediary or correspondent bank, [may take a fee out of the money](https://www.consumerfinance.gov/ask-cfpb/i-sent-money-to-someone-in-a-foreign-country-but-the-amount-received-was-less-than-what-i-sent-what-can-i-do-en-1745/).
 - **Receiving fee.** The recipient's bank may also take one.
 
-Some banks let you choose who pays these fees, using [three codes](https://uob.com.sg/business/transact/payments/telegraphic-transfers.page). With OUR, the sender pays them all. With SHA, the sender pays their own bank's fee and the rest come out of the money. With BEN, they all come out of the money.
+Some banks let you choose who pays these fees, using [three codes](https://uob.com.sg/business/transact/payments/telegraphic-transfers.page). OUR means the sender pays them all. SHA means the sender pays their own bank's fee, and the rest come out of the money. BEN means they all come out of the money.
 
 ## A worked example
 
@@ -151,7 +149,7 @@ Open the [Fee Checker](/fee-checker) and fill in:
 The Fee Checker fills in the mid-market rate for that date. At our example rate, it would show:
 
 - **Hidden fee:** 58.00 EUR
-- **Just below it:** 2.50%. Typical retail (≈ 50.00 GBP)
+- **Under that amount:** 2.50%. Typical retail (≈ 50.00 GBP)
 - **Rate you got:** 1.1310
 - **Should have been:** 2,320.00 EUR
 
@@ -161,7 +159,7 @@ You can check that by hand. At 1.1600, 2,000 GBP is worth 2,320 EUR. Only 2,262 
 
 The Fee Checker only sees the two amounts, so add fees charged on top yourself. Here that is 50 GBP in the rate plus the 15 GBP fee: **65 GBP in total**. You paid 2,015 GBP altogether, so the full cost was about 3.2%.
 
-If your bank took its fee out of the 2,000 GBP instead, the result already includes it. Don't add it twice.
+If your bank took its fee out of the 2,000 GBP instead, still enter 2,000. The result then includes that fee, so don't add it again.
 
 ## When the rate looks worse than it was
 
@@ -198,7 +196,7 @@ If something looks like a mistake, contact them right away.
 
 Next time, compare the amount that will arrive for the same total paid, on the same day. A low or zero transfer fee [can come with a weaker exchange rate](https://www.canada.ca/en/financial-consumer-agency/services/payment/international-money-transfers.html), so the fee alone won't tell you which offer is better.
 
-To go further, read [what the mid-market rate is](/blog/what-is-the-mid-market-rate) and [how the margin in a rate costs you money](/blog/what-is-fx-margin).
+To go further, read [how the margin in a rate costs you money](/blog/what-is-fx-margin).
 
 This is general information, not financial advice.
 `
