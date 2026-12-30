@@ -587,6 +587,26 @@ describe('Zimbabwe Gold, which our rates source has wrong', () => {
   });
 });
 
+test('rates from the backup, without some currencies', async () => {
+  const { CLF, KWD, ...fewer } = RATES;
+  answers.rates = () => reply({
+    ...LIVE, result: 'success', source: 'Frankfurter', time_last_update_unix: 1798416000,
+    time_last_update_utc: 'Mon, 28 Dec 2026 00:00:00 +0000', conversion_rates: fewer,
+  });
+  let page = open('/?from=KWD&to=EUR');
+  expect(await screen.findByText('We don’t have a rate for Kuwaiti dinar today. Please choose another currency.')).toBeInTheDocument();
+  expect(document.querySelector('.footer-sources')).toHaveTextContent(
+    'Rates: ExchangeRate-API, with Frankfurter as backup · Charts: Frankfurter (central banks and other official sources)');
+  page.unmount();
+  page = open('/rates');
+  await screen.findByText('Japanese yen');
+  expect(screen.queryByText('Kuwaiti dinar')).not.toBeInTheDocument();
+  expect(document.body).toHaveTextContent('28 Dec 2026');
+  page.unmount();
+  open('/currency/KWD');
+  await waitFor(() => expect(heading()).toMatch(/Kuwaiti dinar/));
+});
+
 describe('when rates cannot be loaded', () => {
   const failures = {
     'JSON 500': () => reply({ error: 'x' }, 500),

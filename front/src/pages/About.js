@@ -24,7 +24,9 @@ function About() {
         Live exchange rates are provided by{' '}
         <a href="https://www.exchangerate-api.com/product/our-exchange-rate-data" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a>,
         which blends data from 30+ central banks and commercial forex marketplaces into a single
-        indicative mid-market rate, updated daily on the free plan.
+        indicative mid-market rate, updated daily on the free plan. If its updates stop, we use
+        rates from Frankfurter until they are back. We also compare the two once a day, and leave out a
+        less common currency when they are too far apart to tell which is right.
       </p>
       <p>
         Historical rate charts use{' '}
