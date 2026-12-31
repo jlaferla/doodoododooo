@@ -29,10 +29,10 @@ function About() {
         less common currency when they are too far apart to tell which is right.
       </p>
       <p>
-        Historical rate charts use{' '}
+        Historical rate charts and older dates in the Fee Checker use{' '}
         <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>,
         an open-source API that blends the official daily rates published by central banks and other
-        official sources. The charts are for reference, not transaction pricing.
+        official sources. Both are for reference, not transaction pricing.
       </p>
     </LegalPage>
   );

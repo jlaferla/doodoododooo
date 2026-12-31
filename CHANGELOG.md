@@ -47,6 +47,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Wise banners are labelled as partner links, and the About page explains them and no longer says "no ads"
 - The FX margin guide is rewritten with sources, an animated comparison of two offers and a margin slider. An updated guide shows when it changed
 - The mid-market rate guide is rewritten with sources and an animated picture of where that rate sits
+- Fee Checker: dates back to 1 January 2020, with rates from Frankfurter for days before our own history starts
 
 ### Removed
 - PDF export on the rates page, and the libraries it used

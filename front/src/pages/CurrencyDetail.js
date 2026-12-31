@@ -10,7 +10,7 @@ import {
   historyPoints, minorUnits, pairFrom, plainDashes, priorityFirst, sourcesDiffer,
 } from '../fx';
 import { AmountInput, Band, BigLine, Field, LoadError, SwapButton } from '../ui';
-import { getJSON, useLoad, useRates } from '../useLoad';
+import { FRANKFURTER, getJSON, useLoad, useRates } from '../useLoad';
 import './CurrencyDetail.css';
 
 const PERIODS = [
@@ -29,7 +29,7 @@ async function getHistory(from, to, days) {
   const end   = isoDay(0);
   let rows;
   try {
-    rows = await getJSON(`https://api.frankfurter.dev/v2/rates?base=${from}&quotes=${to}&from=${start}&to=${end}`);
+    rows = await getJSON(`${FRANKFURTER}?base=${from}&quotes=${to}&from=${start}&to=${end}`);
   } catch (error) {
     // The source has nothing for this pair and period, or no longer knows one of the currencies
     if (error.status === 404 || error.status === 422) return [];

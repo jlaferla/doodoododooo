@@ -152,7 +152,7 @@ Look at the money too. A 2.5% markup is 50 GBP on 2,000 GBP, but 500 GBP on 20,0
 
 ## Why the answer is approximate
 
-We store one rate per day. Rates move during the day, and your bank set yours at one moment. A gap of a few tenths of a percent may just be that movement.
+We use one rate per day. Rates move during the day, and your bank set yours at one moment. A gap of a few tenths of a percent may just be that movement.
 
 The date matters as well. If you aren't sure when your bank set the rate, try the days on either side and see how much the answer changes.
 

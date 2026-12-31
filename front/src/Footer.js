@@ -9,7 +9,7 @@ function Footer() {
         <p className="footer-sources">
           Rates:{' '}
           <a href="https://www.exchangerate-api.com/product/our-exchange-rate-data" target="_blank" rel="noopener noreferrer">ExchangeRate-API</a>, with Frankfurter as backup
-          {' · '}Charts:{' '}
+          {' · '}Charts and older rates:{' '}
           <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter</a>
           {' '}(central banks and other official sources)
         </p>

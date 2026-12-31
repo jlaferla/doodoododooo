@@ -1,7 +1,9 @@
 // src/useLoad.js — loads data for a page, with loading, error and retry states
 import { useEffect, useState } from 'react';
+import { ratesOn } from './fx';
 
 export const API = 'https://fxping-d496a549fbaa.herokuapp.com';
+export const FRANKFURTER = 'https://api.frankfurter.dev/v2/rates';
 
 export async function getJSON(url) {
   const res = await fetch(url);
@@ -25,6 +27,15 @@ export async function getRates(path = '/rates') {
   );
   if (!Object.keys(rates).length) throw new Error('No rates in the reply');
   return { ...json, conversion_rates: rates };
+}
+
+// The rates of a day before our own history starts, in the same form, and the day each one is from
+export async function getOldRates(date) {
+  const rows = await getJSON(`${FRANKFURTER}?base=USD&date=${date}`);
+  const { rates, days } = ratesOn(rows, date);
+  if (!rows.length) throw Object.assign(new Error('No rates for this day'), { status: 404 });
+  WRONG.forEach(code => delete rates[code]);
+  return { conversion_rates: rates, days };
 }
 
 // Results are kept with the key they were asked for, so a late reply or old figures
