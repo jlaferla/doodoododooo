@@ -208,7 +208,7 @@ For a transfer, it depends on which currency you start with:
 
 ## Strong against what?
 
-A currency is always strong or weak against something. The pound can rise against the dollar and fall against the euro on the same day. That is why some central banks, such as Australia's, also publish an average against several currencies. It is [useful when rates move in different directions](https://www.rba.gov.au/publications/bulletin/2018/dec/understanding-exchange-rates-and-why-they-are-important.html).
+A currency is always strong or weak against something. The pound can rise against the dollar and fall against the euro on the same day. Australia's central bank, for example, also publishes an average against several currencies, which is [useful when rates move in different directions](https://www.rba.gov.au/publications/bulletin/2018/dec/understanding-exchange-rates-and-why-they-are-important.html).
 
 It is also measured against a date. "The strongest in two years" means it buys more of that other currency than at any time in the past two years. So when you read a headline, look for both: which currency, and since when?
 
@@ -227,7 +227,7 @@ Our [currency charts](/currency/USD) do this for you. Pick two currencies and a 
 
 ## A strong currency doesn't mean a good rate from your bank
 
-Your bank can still add a [margin](/blog/what-is-fx-margin) to the rate. Say the [mid-market rate](/blog/what-is-the-mid-market-rate) is 1.30 and your bank's margin is 4%. You get 1.2480, so 1,000 GBP becomes 1,248 USD instead of 1,300 USD. That is 52 USD less, however strong the pound is.
+Your bank can still add a [margin](/blog/what-is-fx-margin) to the rate. Say the [mid-market rate](/blog/what-is-the-mid-market-rate) is 1.30 and your bank's margin is 4%. You get 1.2480, so 1,000 GBP becomes 1,248 USD instead of 1,300 USD. That is 52 USD less. A 4% margin takes 4%, however strong the pound is.
 
 You can't control the exchange rate, and we can't tell you where it will go next. You can compare what each provider would deliver on the same day. If you have already sent the money, our [Fee Checker](/fee-checker) shows what the rate cost you.
 

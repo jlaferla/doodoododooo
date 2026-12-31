@@ -128,10 +128,12 @@
 /* A weaker and a stronger pound: what one buys in coins, above two people sending money */
 .strength { background: var(--bg); }
 .strength-rate { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; padding: 16px 16px 0; }
+.strength-rate strong { display: block; }
 .strength-rate b { font: 600 32px/1.05 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .strength .coins { flex: 0 0 100%; }
 .strength .coins i { transform: translateY(-14px); transition: transform .5s ease, opacity .4s; }
-.strength .coins .is-in { opacity: 1; transform: none; }
+.strength .coins :is(.is-in, .is-lost) { opacity: 1; transform: none; }
+.strength .coins .is-lost { border: 2px dashed var(--text-2); background: none; }
 .strength-change { display: grid; margin-top: 4px; font-size: 15px; font-weight: 600; } /* like the captions, the longest sets the height */
 .strength-change p { grid-area: 1 / 1; visibility: hidden; }
 .strength-change .is-on { visibility: visible; }
@@ -160,4 +162,8 @@
   .demo-window { --pad: 16px; }
   .visual { padding: 16px; }
 }
-@media (max-width: 359px) { .visual .scale-ticks, .demo .scale-ticks { font-size: 13px; } }
+@media (max-width: 359px) {
+  .visual .scale-ticks, .demo .scale-ticks { font-size: 13px; }
+  .strength-rate b { flex: 0 0 100%; } /* on its own line at every step */
+  .strength .coins { gap: 3px; }
+}

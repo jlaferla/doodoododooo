@@ -16,9 +16,9 @@ const STEPS = [
   'The pound gets stronger: it buys 1.3000 USD. Compared with the start, 1,000 GBP brings 100.00 USD more, and 1,000 USD brings 64.10 GBP less.',
 ];
 const PICTURE = [
-  ['1.2000 USD', 12, '1,200.00 USD', undefined, '833.33 GBP', undefined],
-  ['1.1000 USD', 11, '1,100.00 USD', '100.00 USD less than at the start', '909.09 GBP', '75.76 GBP more than at the start'],
-  ['1.3000 USD', 13, '1,300.00 USD', '100.00 USD more than at the start', '769.23 GBP', '64.10 GBP less than at the start'],
+  ['The start1 pound buys', '1.2000 USD', 12, 0, '1,200.00 USD', undefined, '833.33 GBP', undefined],
+  ['Weaker pound1 pound buys', '1.1000 USD', 11, 1, '1,100.00 USD', '100.00 USD less than at the start', '909.09 GBP', '75.76 GBP more than at the start'],
+  ['Stronger pound1 pound buys', '1.3000 USD', 13, 0, '1,300.00 USD', '100.00 USD more than at the start', '769.23 GBP', '64.10 GBP less than at the start'],
 ];
 
 let scrollTo;
@@ -48,7 +48,8 @@ const button = name => within(document.querySelector('.demo')).queryByRole('butt
 const picture = () => {
   const cards = [...document.querySelectorAll('.strength .offer')].flatMap(card =>
     [card.querySelector('.offer-amount').textContent, card.querySelector('.strength-change .is-on')?.textContent]);
-  return [...texts('.strength-rate b'), texts('.strength .coins .is-in').length, ...cards];
+  const coins = ['.is-in', '.is-lost'].map(name => texts(`.strength .coins ${name}`).length);
+  return [texts('.strength-rate > span')[0], ...texts('.strength-rate b'), ...coins, ...cards];
 };
 
 test('renders, with working links and no leftover markup', () => {
@@ -75,7 +76,7 @@ test('the numbers in the text are right', () => {
   const said = text => expect(post.content).toContain(text);
   said(`takes ${(1000 / 1.2).toFixed(2)} GBP at 1.20. At 1.30, it takes ${(1000 / 1.3).toFixed(2)} GBP, which is ${(1000 / 1.2 - 1000 / 1.3).toFixed(2)} GBP less`);
   said(`1 USD = ${(1 / 1.2).toFixed(4)} GBP, then ${(1 / 1.3).toFixed(4)} GBP`);
-  said(`You get ${withMargin(1.3, -4).toFixed(4)}, so 1,000 GBP becomes 1,248 USD instead of 1,300 USD. That is 52 USD less`);
+  said(`You get ${withMargin(1.3, -4).toFixed(4)}, so 1,000 GBP becomes 1,248 USD instead of 1,300 USD. That is 52 USD less. A 4% margin takes 4%`);
 });
 
 test('the picture shows the right amounts at every step, and the same as text', () => {
@@ -86,7 +87,7 @@ test('the picture shows the right amounts at every step, and the same as text', 
     expect(picture()).toEqual(PICTURE[i]);
     expect(document.querySelector('.demo-captions .is-on')).toHaveTextContent(`${i + 1} of 3 ${STEPS[i]}`);
   });
-  expect(texts('.demo-top span')).toEqual(['Made-up rates, no fees. Each coin is 0.10 USD']);
+  expect(texts('.demo-top > span')).toEqual(['Made-up rates, no fees. Each coin is 0.10 USD']);
   expect(document.querySelector('.strength')).toHaveAttribute('aria-hidden', 'true');
   expect(screen.getByRole('figure', { name: 'Animated example: a weaker and a stronger pound, for two people sending money' })).toBeInTheDocument();
 });
