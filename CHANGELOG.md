@@ -26,6 +26,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Fee Checker: the Wise links sit together with one partner label, and a banner that can't load no longer leaves a gap, also on the converter
 - The site no longer calls its rates live, as they are updated once a day, and the Fee Checker's result says which day its rate is from
 - Charts cover 153 currencies instead of 31, with daily rates from Frankfurter's blend of official sources, and say so when they are more than 5% from today's rate
+- The strong or weak currency guide is rewritten with sources and an animated picture of what a weaker and a stronger pound do to money sent each way
 - Zimbabwe Gold (ZWG) is left out of the converter, rates table, exports and Fee Checker while our rates source has it wrong; its page uses the charted rate
 - The router is updated and unused packages are removed
 - New design: navy and yellow in light mode, black and yellow in dark mode, with the menu always visible
@@ -47,7 +48,6 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Wise banners are labelled as partner links, and the About page explains them and no longer says "no ads"
 - The FX margin guide is rewritten with sources, an animated comparison of two offers and a margin slider. An updated guide shows when it changed
 - The mid-market rate guide is rewritten with sources and an animated picture of where that rate sits
-- The strong or weak currency guide is rewritten with sources and an animated picture of what a weaker and a stronger pound do to money sent each way
 
 ### Removed
 - PDF export on the rates page, and the libraries it used
