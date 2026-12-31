@@ -47,6 +47,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Wise banners are labelled as partner links, and the About page explains them and no longer says "no ads"
 - The FX margin guide is rewritten with sources, an animated comparison of two offers and a margin slider. An updated guide shows when it changed
 - The mid-market rate guide is rewritten with sources and an animated picture of where that rate sits
+- The strong or weak currency guide is rewritten with sources and an animated picture of what a weaker and a stronger pound do to money sent each way
 
 ### Removed
 - PDF export on the rates page, and the libraries it used

@@ -125,7 +125,20 @@
 .is-step-3 .is-yours, .is-step-4 .is-yours, .is-step-3 .is-yours :is(span, b), .is-step-4 .is-yours :is(span, b) { opacity: 1; }
 .is-step-4 .midpoint-gap { clip-path: inset(0); }
 
-@media (prefers-reduced-motion: reduce) { .offer, .coins.is-on i, .midpoint * { transition: none !important; } }
+/* A weaker and a stronger pound: what one buys in coins, above two people sending money */
+.strength { background: var(--bg); }
+.strength-rate { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; padding: 16px 16px 0; }
+.strength-rate b { font: 600 32px/1.05 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.strength .coins { flex: 0 0 100%; }
+.strength .coins i { transform: translateY(-14px); transition: transform .5s ease, opacity .4s; }
+.strength .coins .is-in { opacity: 1; transform: none; }
+.strength-change { display: grid; margin-top: 4px; font-size: 15px; font-weight: 600; } /* like the captions, the longest sets the height */
+.strength-change p { grid-area: 1 / 1; visibility: hidden; }
+.strength-change .is-on { visibility: visible; }
+.strength-change .is-good { color: var(--good); }
+.strength-change .is-bad { color: var(--bad); }
+
+@media (prefers-reduced-motion: reduce) { .offer, .coins.is-on i, .strength .coins i, .midpoint * { transition: none !important; } }
 @media (max-width: 640px) {
   .prose .bands { grid-template-columns: 1fr 1fr; }
   .route { grid-template-columns: minmax(0, 1fr); }
@@ -141,6 +154,7 @@
   .offer-cost { margin-top: 5px; padding-top: 4px; gap: 0 8px; }
   .coins { height: 16px; }
   .coins i { width: 16px; height: 16px; }
+  .strength-rate { padding: 12px 12px 0; }
 }
 @media (max-width: 460px) {
   .demo-window { --pad: 16px; }

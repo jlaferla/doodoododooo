@@ -176,60 +176,62 @@ This is general information, not financial advice.
 {
     slug: "what-does-strong-weak-currency-mean",
     title: "What does it mean when a currency is strong or weak?",
-    subtitle: "Exchange rates in plain English - no economics degree required",
+    subtitle: "What it does to the money you send abroad, or receive from there",
     date: "2026-03-13",
-    readTime: "5 min read",
+    updated: "2026-12-31",
+    readTime: "3 min read",
     category: "FX Explained",
     number: 1,
     illustration: "strength",
-    excerpt: "When you see a headline like 'the pound is at its strongest in two years', what does strong actually mean? And why should you care?",
+    excerpt: "A strong currency buys more of another currency than it did before. A weak one buys less. See what that does to a bank transfer, in both directions.",
     content: `
-When you see a headline like "the pound is at its strongest in two years" or "the dollar weakened overnight", it can sound abstract. What does strong actually mean? And why should you care?
+A currency is getting stronger when it buys more of another currency than it did before. It is getting weaker when it buys less. If you send money abroad, a stronger home currency means more arrives for the same amount sent. If you are paid from abroad in a foreign currency, it means you get less.
 
-## The rate is just a price
+## See it both ways
 
-An exchange rate is nothing more than the price of one currency in terms of another. If 1 British pound buys 1.27 US dollars, that's the price of a pound. Simple as that.
+An exchange rate is the price of one currency in another. Here, the pound gets weaker and then stronger against the dollar. Watch what happens to someone sending pounds and someone sending dollars. The rates are made up, and there are no fees or margin.
 
-When people say a currency is **strong**, they mean it buys more of another currency than it used to. When they say it's **weak**, it buys less.
+[[strong-weak]]
 
-## A concrete example
+The same change helps one sender and costs the other. When the pound gets stronger against the dollar, the dollar gets weaker against the pound.
 
-Say you're British and you want to buy something priced in US dollars.
+It matters for bills too. In this example, paying a bill of 1,000 USD takes 833.33 GBP at 1.20. At 1.30, it takes 769.23 GBP, which is 64.10 GBP less.
 
-- **Last month:** £1 = $1.20, so you pay £833 for a $1,000 item
-- **Today:** £1 = $1.30, so you pay £769 for the same $1,000 item
+## Is strong good and weak bad?
 
-The pound got stronger. It now buys more dollars. You save £64 on the exact same purchase. That's the real-world effect of currency strength.
+Not always. The Federal Reserve Bank of St. Louis, part of the US central bank, puts it this way: ["strong" is not always better, and "weak" is not always worse](https://www.stlouisfed.org/publications/page-one-economics/2015/03/01/is-a-strong-dollar-better-than-a-weak-dollar). A stronger currency makes foreign goods cheaper to buy. It also makes a country's own goods dearer for buyers abroad, which hurts its exporters.
 
-Flip it around: if you're American buying something priced in pounds, a stronger pound is bad news for you - you need more dollars to buy the same amount of sterling.
+For a transfer, it depends on which currency you start with:
 
-## Strong for whom?
+- **You send your own currency abroad.** A stronger home currency helps you.
+- **You receive a foreign currency and change it into your own.** A weaker home currency helps you.
 
-This is where it gets interesting. A strong currency isn't universally good or bad - it depends on who you are.
+## Strong against what?
 
-**Strong currency is good if you're:**
-- Travelling abroad (your money goes further)
-- Importing goods from other countries
-- Paying off debts denominated in foreign currencies
+A currency is always strong or weak against something. The pound can rise against the dollar and fall against the euro on the same day. That is why some central banks, such as Australia's, also publish an average against several currencies. It is [useful when rates move in different directions](https://www.rba.gov.au/publications/bulletin/2018/dec/understanding-exchange-rates-and-why-they-are-important.html).
 
-**Strong currency is bad if you're:**
-- An exporter (your goods become more expensive for foreign buyers)
-- A tourist destination (fewer visitors, as it costs more to come)
-- A country that relies on exports for growth
+It is also measured against a date. "The strongest in two years" means it buys more of that other currency than at any time in the past two years. So when you read a headline, look for both: which currency, and since when?
 
-This is why central banks don't simply chase the strongest possible currency. A balance matters.
+For your transfer, only the two currencies in it matter.
 
-## What about the exchange rate number itself?
+## Does a bigger number mean a stronger currency?
 
-One thing that confuses people: a higher number doesn't always mean a stronger currency. It depends on how the rate is quoted.
+Not by itself. If 1 GBP buys 1.30 USD and 1 USD buys 150 JPY, that doesn't make the dollar stronger than the pound. What counts is how a rate changes, and which currency it starts with:
 
-USD/JPY at 150 means 1 dollar buys 150 yen. If it moves to 155, the dollar got stronger (buys more yen). But EUR/USD at 1.10 means 1 euro buys 1.10 dollars - if it moves to 1.05, the euro got weaker (buys fewer dollars).
+- **1 GBP = 1.20 USD, then 1.30 USD.** The number goes up, so the pound got stronger.
+- **1 USD = 0.8333 GBP, then 0.7692 GBP.** This is the same change seen from the dollar's side. The number goes down, so the dollar got weaker.
 
-The direction of change matters more than the number itself. On FX Ping, the base currency is always on the left - so a rising number means that base currency is getting stronger.
+The rule: when the number goes up, the currency with the 1 in front got stronger.
 
-## The takeaway
+Our [currency charts](/currency/USD) do this for you. Pick two currencies and a period, and the page says how much more or less one buys than it did then.
 
-Think of a currency's strength like purchasing power in a shop. A strong currency is a well-stocked wallet - it buys more. A weak currency is a thinner wallet - it buys less. The exchange rate is simply the price tag that tells you how much your wallet is worth in someone else's shop.
+## A strong currency doesn't mean a good rate from your bank
+
+Your bank can still add a [margin](/blog/what-is-fx-margin) to the rate. Say the [mid-market rate](/blog/what-is-the-mid-market-rate) is 1.30 and your bank's margin is 4%. You get 1.2480, so 1,000 GBP becomes 1,248 USD instead of 1,300 USD. That is 52 USD less, however strong the pound is.
+
+You can't control the exchange rate, and we can't tell you where it will go next. You can compare what each provider would deliver on the same day. If you have already sent the money, our [Fee Checker](/fee-checker) shows what the rate cost you.
+
+This is general information, not financial advice.
 `
   },
   {
