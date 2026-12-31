@@ -180,6 +180,7 @@
   .coins i { width: 16px; height: 16px; }
   .strength-rate { padding: 12px 12px 0; }
 }
+@media (max-width: 500px) { .moves-title { flex-direction: column; } } /* both titles take two lines, so the height stays the same */
 @media (max-width: 460px) {
   .demo-window { --pad: 16px; }
   .visual { padding: 16px; }

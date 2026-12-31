@@ -50,7 +50,7 @@ test('renders, with working links and no leftover markup', () => {
   const known = allPages().map(page => page.path);
   expect(links.filter(href => !href.startsWith('https://')))
     .toEqual(['/blog/what-is-a-currency-peg', '/currency/USD', '/fee-checker', '/blog/what-is-the-mid-market-rate']);
-  expect(links).toHaveLength(13);
+  expect(links).toHaveLength(15);
   links.forEach(href => expect(href.startsWith('https://') || known.includes(href)).toBe(true));
   expect(document.querySelector('article').textContent).not.toMatch(/\*|\]\(|## |\[\[/);
 });
@@ -78,6 +78,11 @@ test('the stored rates are 20 working days each, in order, and the text follows 
   expect(MOVES.map(({ points }) => [points[0], points[19]])).toEqual([
     [{ date: '2016-06-13', rate: 1.4171 }, { date: '2016-07-08', rate: 1.2986 }],
     [{ date: '2015-01-05', rate: 1.2016 }, { date: '2015-01-30', rate: 1.0468 }],
+  ]);
+  // As read from the European Central Bank's rates on 31 December 2026
+  expect(MOVES.map(({ points }) => points.map(({ rate }) => rate))).toEqual([
+    [1.4171, 1.4123, 1.4187, 1.4138, 1.4287, 1.4646, 1.474, 1.4693, 1.4869, 1.3704, 1.3187, 1.3386, 1.3434, 1.3433, 1.3283, 1.3275, 1.3113, 1.2977, 1.3022, 1.2986],
+    [1.2016, 1.2014, 1.2011, 1.201, 1.201, 1.201, 1.201, 1.201, 1.028, 1.0128, 1.012, 1.0087, 0.9997, 0.9943, 0.9816, 1.0014, 1.017, 1.0242, 1.0372, 1.0468],
   ]);
   const [pound, euro] = MOVES.map(bigDay);
   expect([pound.before, pound.after]).toEqual([{ date: '2016-06-23', rate: 1.4869 }, { date: '2016-06-24', rate: 1.3704 }]);

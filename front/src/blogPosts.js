@@ -303,26 +303,26 @@ The first chart shows the pound around the UK's 2016 vote on leaving the EU. The
 
 [[big-moves]]
 
-Both were surprises. The Bank for International Settlements says the UK result [took markets by surprise](https://bis.org/publ/qtrpdf/r_qt1609a.pdf). In Switzerland, the central bank had kept 1 euro at 1.20 francs or more since 2011. It ended that limit [with immediate effect](https://www.bis.org/review/r150116a.htm). Of 22 economists asked beforehand, [none had expected it](https://www.bis.org/publications/working-paper-751-exchange-rates-and-prices-evidence-2015-swiss-franc-appreciation.pdf) that year.
+Both were surprises. The Bank for International Settlements says the UK result [took markets by surprise](https://bis.org/publ/qtrpdf/r_qt1609a.pdf). In Switzerland, the central bank had kept 1 euro at 1.20 francs or more [since 2011](https://www.snb.ch/en/publications/communication/press-releases/2011/pre_20110906). It ended that limit [with immediate effect](https://www.bis.org/review/r150116a.htm). Of 22 economists asked beforehand, [none had expected it](https://www.bis.org/publications/working-paper-751-exchange-rates-and-prices-evidence-2015-swiss-franc-appreciation.pdf) that year.
 
 ## Why you may see other figures
 
 Our charts use the European Central Bank's [reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), which are set once each working day, at about 2:10pm in Frankfurt. A rate can fall further and recover between two of them.
 
-The direction matters too. When the euro fell 14.4% against the franc, the franc rose 16.8% against the euro. It is the same move, seen from the other side. The study that mentions those 22 economists puts the franc's rise that day at more than 20%.
+The direction matters too. When the euro fell 14.4% against the franc, the franc rose 16.8% against the euro. It is the same move, seen from the other side. One [study](https://www.bis.org/publications/working-paper-751-exchange-rates-and-prices-evidence-2015-swiss-franc-appreciation.pdf) puts the franc's rise that day at more than 20%.
 
 ## What can cause a surprise
 
-- **Interest rates.** A higher rate makes a currency more attractive to investors. A [US Federal Reserve study](https://www.federalreserve.gov/econres/notes/ifdp-notes/the-sensitivity-of-the-us-dollar-exchange-rate-to-changes-in-monetary-policy-expectations-20170922.htm) explains that a change people already expect should have little effect. A surprise is what moves the dollar.
+- **Interest rates.** A higher rate makes a currency more attractive to investors. A [US Federal Reserve study](https://www.federalreserve.gov/econres/notes/ifdp-notes/the-sensitivity-of-the-us-dollar-exchange-rate-to-changes-in-monetary-policy-expectations-20170922.htm) explains that a change people already expect should have little effect. Surprises matter more.
 - **Inflation figures.** In richer economies, higher inflation than expected [tends to lift the currency](https://www.dallasfed.org/research/economics/2024/0903), because people then expect higher interest rates.
 - **Votes and politics.** The pound in 2016 is an example.
-- **Crises.** When investors want less risk, the Japanese yen, Swiss franc and US dollar [tend to rise](https://www.imf.org/en/publications/wp/issues/2016/12/31/the-behavior-of-currencies-during-risk-off-episodes-40233/index.md).
+- **Crises.** When investors want less risk, the Japanese yen, Swiss franc and US dollar [tend to rise](https://www.imf.org/en/publications/wp/issues/2016/12/31/the-behavior-of-currencies-during-risk-off-episodes-40233).
 - **A limit that ends.** This is what happened to the franc. Our guide to [currency pegs](/blog/what-is-a-currency-peg) explains how such limits work.
 
 ## If you are sending money
 
 - **Check the calendar.** Central banks publish the dates of their decisions well ahead. Here are the [Bank of England's](https://www.bankofengland.co.uk/news/2026/september/monetary-policy-committee-dates-for-2027) and the [European Central Bank's](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html). The dates tell you when a surprise is possible, not which way the rate will go.
-- **Don't count on timing it.** As those 22 economists show, experts miss big moves too. If you need an exact amount to arrive, ask your bank whether it can fix the rate in advance, and what that costs.
+- **Don't count on timing it.** Experts miss big moves too. If you need an exact amount to arrive, ask your bank whether it can fix the rate in advance, and what that costs.
 - **Compare what arrives.** You can't control the market, but you can compare offers. Ask each provider how much will arrive, on the same day.
 
 You can see how a rate has moved over the past year on our [charts](/currency/USD). After a transfer, our [Fee Checker](/fee-checker) compares the rate you got with the [mid-market rate](/blog/what-is-the-mid-market-rate) for that day, so you can tell a market move from a charge.
