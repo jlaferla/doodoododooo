@@ -286,55 +286,48 @@ You can track how rates have moved historically on FX Ping's chart pages - usefu
   {
     slug: "what-causes-big-moves-in-exchange-rates",
     title: "What causes big moves in exchange rates?",
-    subtitle: "Interest rates, inflation, elections - the events that shake currency markets",
+    subtitle: "Often it is a surprise. Two real days show how far a rate can fall",
     date: "2026-03-17",
-    readTime: "6 min read",
+    updated: "2026-12-31",
+    readTime: "3 min read",
     category: "FX Explained",
     number: 3,
     illustration: "storm",
-    excerpt: "Most days, exchange rates drift gradually. But occasionally rates lurch. Sterling fell 15% in a single day during Brexit. The Swiss franc jumped 20% in minutes in 2015. What causes these moments?",
+    excerpt: "Exchange rates can jump when news surprises people. What happened to the pound in 2016 and the Swiss franc in 2015, and what it means if you send money.",
     content: `
-Most days, exchange rates drift gradually - small moves that barely register. But occasionally rates lurch. Sterling fell 15% against the dollar in a single day during the 2016 Brexit vote. The Swiss franc jumped 20% in minutes in January 2015. What causes these moments?
+Big moves in exchange rates often come from a surprise: an interest rate decision, a vote or a crisis that people trading currencies didn't expect. News that everyone expected may change little, because the rate has already moved.
 
-## Interest rate decisions
+## Two days that shook a currency
 
-Nothing moves currency markets more reliably than central bank interest rate decisions - or surprises around them.
+The first chart shows the pound around the UK's 2016 vote on leaving the EU. The second shows the euro against the Swiss franc in January 2015.
 
-When a central bank raises interest rates, holding that currency becomes more rewarding. Global investors chase yield, moving money into that currency to earn higher returns on deposits and bonds. Demand for the currency rises, and so does its price.
+[[big-moves]]
 
-The key word is *surprise*. If markets already expect a rate rise, it's often "priced in" - the currency has already moved in anticipation. The big moves happen when the decision deviates from expectations: a larger rise than forecast, or a cut nobody saw coming.
+Both were surprises. The Bank for International Settlements says the UK result [took markets by surprise](https://bis.org/publ/qtrpdf/r_qt1609a.pdf). In Switzerland, the central bank had kept 1 euro at 1.20 francs or more since 2011. It ended that limit [with immediate effect](https://www.bis.org/review/r150116a.htm). Of 22 economists asked beforehand, [none had expected it](https://www.bis.org/publications/working-paper-751-exchange-rates-and-prices-evidence-2015-swiss-franc-appreciation.pdf) that year.
 
-## Inflation data
+## Why you may see other figures
 
-Inflation and interest rates are closely linked. High inflation typically leads to higher interest rates (central banks raise rates to cool inflation), so inflation data moves currency markets because it signals what central banks might do next.
+Our charts use the European Central Bank's [reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), which are set once each working day, at about 2:10pm in Frankfurt. A rate can fall further and recover between two of them.
 
-A higher-than-expected inflation print can strengthen a currency in the short term - traders anticipate rate rises ahead. Persistently high inflation that seems out of control can do the opposite, eroding confidence in the currency.
+The direction matters too. When the euro fell 14.4% against the franc, the franc rose 16.8% against the euro. It is the same move, seen from the other side. The study that mentions those 22 economists puts the franc's rise that day at more than 20%.
 
-## Political events and elections
+## What can cause a surprise
 
-Political uncertainty is a currency's enemy. Markets dislike unpredictability - they find it hard to price assets when the policy environment is unclear.
+- **Interest rates.** A higher rate makes a currency more attractive to investors. A [US Federal Reserve study](https://www.federalreserve.gov/econres/notes/ifdp-notes/the-sensitivity-of-the-us-dollar-exchange-rate-to-changes-in-monetary-policy-expectations-20170922.htm) explains that a change people already expect should have little effect. A surprise is what moves the dollar.
+- **Inflation figures.** In richer economies, higher inflation than expected [tends to lift the currency](https://www.dallasfed.org/research/economics/2024/0903), because people then expect higher interest rates.
+- **Votes and politics.** The pound in 2016 is an example.
+- **Crises.** When investors want less risk, the Japanese yen, Swiss franc and US dollar [tend to rise](https://www.imf.org/en/publications/wp/issues/2016/12/31/the-behavior-of-currencies-during-risk-off-episodes-40233/index.md).
+- **A limit that ends.** This is what happened to the franc. Our guide to [currency pegs](/blog/what-is-a-currency-peg) explains how such limits work.
 
-Elections, referendums, and political crises can cause sharp moves. The Brexit vote is the clearest recent example: sterling had one of its largest single-day falls ever. Not because Brexit was necessarily bad for the UK long-term, but because it introduced enormous uncertainty that nobody could reliably price.
+## If you are sending money
 
-A new government with radical economic policies - or an unexpected political scandal - can have similar effects.
+- **Check the calendar.** Central banks publish the dates of their decisions well ahead. Here are the [Bank of England's](https://www.bankofengland.co.uk/news/2026/september/monetary-policy-committee-dates-for-2027) and the [European Central Bank's](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html). The dates tell you when a surprise is possible, not which way the rate will go.
+- **Don't count on timing it.** As those 22 economists show, experts miss big moves too. If you need an exact amount to arrive, ask your bank whether it can fix the rate in advance, and what that costs.
+- **Compare what arrives.** You can't control the market, but you can compare offers. Ask each provider how much will arrive, on the same day.
 
-## Economic crisis and panic
+You can see how a rate has moved over the past year on our [charts](/currency/USD). After a transfer, our [Fee Checker](/fee-checker) compares the rate you got with the [mid-market rate](/blog/what-is-the-mid-market-rate) for that day, so you can tell a market move from a charge.
 
-In moments of global panic - a financial crisis, a pandemic, a war - investors tend to flee to what they consider "safe haven" currencies. The US dollar, Swiss franc, and Japanese yen are the traditional safe havens.
-
-This is why the dollar often strengthens during global crises, even when the crisis starts in America. It's counterintuitive, but the dollar is seen as the world's most reliable store of value in a storm.
-
-## The Swiss franc moment
-
-The 2015 Swiss franc example is worth understanding. Switzerland had pegged the franc to the euro to prevent it from getting too strong. On 15 January 2015, the Swiss National Bank suddenly abandoned the peg. The franc immediately jumped 20% - one of the largest single-day moves ever seen in a major currency.
-
-The lesson: when artificial constraints break, markets move violently to find the "real" price.
-
-## What this means for you
-
-If you're converting a large amount of money - for a property purchase abroad, a business payment, or a major transfer - keeping an eye on upcoming economic events matters. Rate announcements, election results, and data releases are all published on economic calendars in advance.
-
-You can't predict the outcome, but you can at least know when the risk of a big move is elevated.
+This is general information, not financial advice.
 `
   },
   {

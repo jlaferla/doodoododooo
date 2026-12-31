@@ -49,6 +49,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - The FX margin guide is rewritten with sources, an animated comparison of two offers and a margin slider. An updated guide shows when it changed
 - The mid-market rate guide is rewritten with sources and an animated picture of where that rate sits
 - Fee Checker: dates back to 1 January 2020, with rates from Frankfurter for days before our own history starts
+- The guide to big moves in exchange rates is corrected and rewritten with sources, with animated charts of two real days
 
 ### Removed
 - PDF export on the rates page, and the libraries it used

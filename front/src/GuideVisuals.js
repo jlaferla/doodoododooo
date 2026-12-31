@@ -1,6 +1,7 @@
 // src/GuideVisuals.js - pictures for the guides. A line with only [[name]] in a post's text shows the one listed
 // here under that name.
 import React from 'react';
+import BigMovesDemo from './BigMovesDemo';
 import FeeDemo from './FeeDemo';
 import { Scale } from './FeeResult';
 import { BandList, MarginSlider, TwoOffers } from './MarginVisuals';
@@ -44,4 +45,4 @@ function MoneyRoute() {
   );
 }
 
-export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute, 'two-offers': TwoOffers, 'margin-slider': MarginSlider, midpoint: MidpointDemo, 'strong-weak': StrengthDemo };
+export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute, 'two-offers': TwoOffers, 'margin-slider': MarginSlider, midpoint: MidpointDemo, 'strong-weak': StrengthDemo, 'big-moves': BigMovesDemo };

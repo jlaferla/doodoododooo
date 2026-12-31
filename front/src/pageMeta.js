@@ -95,9 +95,6 @@ const POSTS = {
     title: 'Why do exchange rates change? Supply and demand | FX Ping',
     description: 'Exchange rates move with supply and demand, like any other price. A plain-English guide to what pushes a currency up or down from day to day.',
   },
-  'what-causes-big-moves-in-exchange-rates': {
-    description: 'Most days, exchange rates drift. Now and then they lurch. How interest rates, inflation, elections and crises cause the biggest currency moves.',
-  },
   'what-is-fx-margin': {
     description: 'Even a transfer with no fee can cost you money, through a margin in the exchange rate. What FX margin is, how to work it out and how to compare offers.',
   },
