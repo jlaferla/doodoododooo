@@ -71,6 +71,9 @@ export const clipDecimals = (raw, dp) => {
   return dp === 0 ? int : `${int}.${dec.slice(0, dp)}`;
 };
 
+// A number in a page address. Our own fields allow ".5" and "250.", so those count too.
+export const isTypedNumber = text => /^([0-9]+(\.[0-9]*)?|\.[0-9]+)$/.test(text);
+
 export const isAmount = (raw, dp) =>
   (dp === 0 ? /^[0-9]*$/ : new RegExp(`^[0-9]*(\\.[0-9]{0,${dp}})?$`)).test(raw)
   && raw.replace(/\D/g, '').length <= MAX_DIGITS;

@@ -6,8 +6,8 @@ import { track } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import { buildExportRows, download, toCSV, toJSONRates } from '../exportData';
 import {
-  EXCLUDED, crossRate, currencyName, formatAmount, formatDate, formatInputAmount, formatRate, matchesCurrency,
-  minorUnits, priorityFirst, sortCodes, withMargin,
+  EXCLUDED, crossRate, currencyName, formatAmount, formatDate, formatInputAmount, formatRate, isTypedNumber,
+  matchesCurrency, minorUnits, priorityFirst, sortCodes, withMargin,
 } from '../fx';
 import { load, save } from '../storage';
 import { AmountInput, Band, BigLine, Field, Flag, LoadError, NumberInput } from '../ui';
@@ -114,7 +114,7 @@ function Rates({ onBase }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [amount, setAmount] = useState(() => {
     const p = searchParams.get('amount')?.replace(/,/g, '');
-    return (p && p.length <= 16 && /^[0-9]+(\.[0-9]{0,4})?$/.test(p)) ? p : '1000';
+    return (p && p.length <= 16 && isTypedNumber(p) && !/\.[0-9]{5}/.test(p)) ? p : '1000';
   });
   const [chosen, setChosen] = useState(() => {
     const p = searchParams.get('base')?.toUpperCase();
@@ -122,7 +122,7 @@ function Rates({ onBase }) {
   });
   const [margin, setMargin] = useState(() => {
     const p = searchParams.get('margin');
-    if (!p || !/^[0-9]+(\.[0-9]+)?$/.test(p) || !parseFloat(p)) return '';
+    if (!p || !isTypedNumber(p) || !parseFloat(p)) return '';
     return String(Math.round(Math.min(parseFloat(p), 100) * 100000) / 100000);
   });
   const [find, setFind]             = useState('');

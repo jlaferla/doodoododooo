@@ -84,6 +84,47 @@ describe('converter', () => {
   });
 });
 
+describe('numbers typed as ".5" or "250."', () => {
+  test('a margin of .5 goes along to the rates table', async () => {
+    open('/');
+    await waitFor(() => expect(big()).toMatch(/800/));
+    type('Add a margin, %', '.5');
+    expect(document.querySelector('.band-note')).toHaveTextContent('With a 0.5% margin: 804.00 EUR');
+    userEvent.click(screen.getByRole('link', { name: 'See all rates and export them' }));
+    expect(heading()).toBe('Exchange rates');
+    expect(screen.getByLabelText('Margin, %')).toHaveValue('0.5');
+    // 1,000 × 0.8 = 800; + 0.5% = 804
+    expect(within((await screen.findByText('Euro')).closest('tr')).getByText('804.00')).toBeInTheDocument();
+  });
+
+  test.each([['.5', '0.40'], ['250.', '200.00']])('an amount of %s goes from the charts to the converter', async (typed, result) => {
+    open('/currency/EUR');
+    type('Amount to compare', typed);
+    userEvent.click(await screen.findByRole('link', { name: 'Convert an amount' }));
+    expect(screen.getByLabelText('Amount')).toHaveValue(typed);
+    await waitFor(() => expect(big()).toMatch(new RegExp(`is ${result} EUR$`)));
+  });
+
+  test.each([
+    ['/?amount=.5&m=.5', '.5', 'Add a margin, %', '.5'],
+    ['/?amount=250.&m=2.', '250.', 'Add a margin, %', '2.'],
+    ['/rates?amount=.5&margin=.5', '.5', 'Margin, %', '0.5'],
+    ['/rates?amount=250.&margin=2.', '250.', 'Margin, %', '2'],
+    ['/?from=JPY&amount=.5', '1,000', 'Add a margin, %', ''], // no decimals in yen, so nothing is left
+    ...['abc', '.', '-5', '1e5', '1.2.3', ''].flatMap(junk => [
+      [`/?amount=${junk}&m=${junk}`, '1,000', 'Add a margin, %', ''],
+      [`/rates?amount=${junk}&margin=${junk}`, '1,000', 'Margin, %', ''],
+    ]),
+    ['/?m=100.5', '1,000', 'Add a margin, %', ''],
+    ['/rates?amount=1.23456&margin=100.5', '1,000', 'Margin, %', '100'],
+  ])('opening %s', (path, amount, label, margin) => {
+    answers.rates = () => new Promise(() => {}); // the fields don't wait for the rates
+    open(path);
+    expect(screen.getByLabelText('Amount')).toHaveValue(amount);
+    expect(screen.getByLabelText(label)).toHaveValue(margin);
+  });
+});
+
 describe('currency picker by keyboard', () => {
   test('filter, choose, and get focus back', async () => {
     open('/');
