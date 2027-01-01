@@ -28,6 +28,8 @@ const handlers = ['onpopstate', 'onhashchange'].map(name => [name, Object.getOwn
 
 beforeEach(() => {
   jest.useFakeTimers();
+  // Whole seconds: the time sent to Google must not happen to contain an amount typed in a test
+  jest.setSystemTime(Math.floor(Date.now() / 1000) * 1000);
   localStorage.clear();
   document.title = DEFAULT;
   global.fetch = jest.fn(url => Promise.resolve({
