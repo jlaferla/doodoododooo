@@ -4,7 +4,7 @@ FX Ping – Weekly GA Report (GitHub Actions version)
 Reads config from environment variables set by the Actions workflow.
 """
 
-import os, json, smtplib
+import os, json, smtplib, ssl
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime, timedelta
@@ -279,7 +279,7 @@ msg.attach(MIMEText(html, 'html'))
 
 with smtplib.SMTP('smtp.gmail.com', 587) as srv:
     srv.ehlo()
-    srv.starttls()
+    srv.starttls(context=ssl.create_default_context())
     srv.login(REPORT_EMAIL, GMAIL_APP_PASS)
     srv.send_message(msg)
 
