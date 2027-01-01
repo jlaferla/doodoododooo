@@ -569,12 +569,12 @@ This is how our [rates page](/rates) works. The rates here are made up.
 
 ## What each column says
 
-- **Code:** the currency's three letters. Select it to open a chart.
+- **Code:** the currency's three letters. Select it to open that currency's page, which has a chart for nearly every one.
 - **Rate:** how much of that currency 1 unit of the base buys.
 - **Mid-market:** your amount at that rate, before any bank's margin or fees. Our guide to the [mid-market rate](/blog/what-is-the-mid-market-rate) explains where it comes from.
 - **With margin:** the same amount with a margin added. It appears when you fill in **Margin, %**. On a phone, it takes the place of the **Rate** column.
 
-On a wider screen, you also see each currency's name and its standard numeric code. Select a column heading to sort by it.
+On a wider screen, you also see each currency's name and its standard numeric code. On any screen, you can select a column heading to sort by it.
 
 ## Which way round is the rate?
 
@@ -583,7 +583,7 @@ The same rate can be written in two ways:
 - 1 USD = 0.9000 EUR
 - 1 EUR = 1.1111 USD
 
-To get from one to the other, divide 1 by the rate. Another website or your bank may show a pair the opposite way round from our table. Before you compare two rates, check that the 1 is in front of the same currency in both.
+To get from one to the other, divide 1 by the rate. Another website or your bank may show a pair the opposite way round from our table. Before you compare two rates, check that both start with 1 of the same currency.
 
 When the rate goes up, the base currency has become stronger against that currency. Our guide to [strong and weak currencies](/blog/what-does-strong-weak-currency-mean) shows what that does to a transfer.
 
@@ -595,7 +595,7 @@ Our table shows rates with four decimals, or six when the rate is below 0.01. Am
 
 ## What the margin does
 
-The margin makes the amount go up. At 0.9000, 1,000 USD is 900.00 EUR. With a 2% margin, the table shows 918.00 EUR. That is what someone paying in euros would pay for 1,000 USD if 2% were added on top.
+The margin makes the amount go up. At 0.9000, 1,000 USD is 900.00 EUR. With a 2% margin, the table shows 918.00 EUR. That is the price of 1,000 USD in euros, with 2% added.
 
 It doesn't show what arrives when you send 1,000 USD. A margin then works against you, so less arrives, not more. To see what a past transfer cost you, enter what you sent and what arrived in our [Fee Checker](/fee-checker).
 
