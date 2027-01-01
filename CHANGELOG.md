@@ -50,6 +50,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - The mid-market rate guide is rewritten with sources and an animated picture of where that rate sits
 - Fee Checker: dates back to 1 January 2020, with rates from Frankfurter for days before our own history starts
 - The guide to big moves in exchange rates is corrected and rewritten with sources, with animated charts of two real days
+- The guide to reading an exchange rate table is corrected and rewritten, with an animated walk through our own table
 
 ### Removed
 - PDF export on the rates page, and the libraries it used

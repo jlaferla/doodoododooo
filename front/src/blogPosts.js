@@ -550,62 +550,60 @@ Freely floating currencies like GBP, EUR, AUD, and ZAR will show much more movem
   {
     slug: "how-to-read-an-exchange-rate-table",
     title: "How to read an exchange rate table without getting confused",
-    subtitle: "A practical walkthrough of what the numbers actually mean",
+    subtitle: "Find the base currency first. The rest follows from it",
     date: "2026-03-22",
-    readTime: "5 min read",
+    updated: "2027-01-01",
+    readTime: "3 min read",
     category: "FX Explained",
     number: 8,
     illustration: "table",
-    excerpt: "Exchange rate tables look simple - a list of currencies and numbers. But they trip people up more often than you'd expect. Here's a plain-English walkthrough.",
+    excerpt: "An exchange rate table says how much of each currency 1 unit of the base buys. How to read ours: which way round a rate is, the decimals and the margin.",
     content: `
-Exchange rate tables look simple - a list of currencies and numbers. But they trip people up more often than you'd expect. Which way round is the rate? If the number is bigger, is that better or worse? What do all the decimal places mean?
+Each rate in the table says how much of that currency 1 unit of the base currency buys. If the base is US dollars and the euro row says 0.9000, then 1 dollar buys 0.90 euros. So before you read any number, find out which currency is the base.
 
-Here's a plain-English walkthrough using FX Ping as the example.
+## Our table, step by step
 
-## What the numbers mean
+This is how our [rates page](/rates) works. The rates here are made up.
 
-Every exchange rate is a ratio between two currencies. On FX Ping, you choose a **base currency** - let's say USD. Every rate in the table then tells you: **how many units of that currency does 1 USD buy?**
+[[rates-table]]
 
-- USD/EUR: 0.9231, so 1 dollar buys 0.9231 euros
-- USD/GBP: 0.7854, so 1 dollar buys 0.7854 pounds
-- USD/JPY: 149.82, so 1 dollar buys 149.82 yen
-- USD/AED: 3.6725, so 1 dollar buys 3.6725 dirhams
+## What each column says
 
-The base currency (USD in this case) is always worth exactly 1. Everything else is expressed relative to it.
+- **Code:** the currency's three letters. Select it to open a chart.
+- **Rate:** how much of that currency 1 unit of the base buys.
+- **Mid-market:** your amount at that rate, before any bank's margin or fees. Our guide to the [mid-market rate](/blog/what-is-the-mid-market-rate) explains where it comes from.
+- **With margin:** the same amount with a margin added. It appears when you fill in **Margin, %**. On a phone, it takes the place of the **Rate** column.
 
-## Bigger number = stronger base currency (against that pair)
+On a wider screen, you also see each currency's name and its standard numeric code. Select a column heading to sort by it.
 
-If USD/JPY moves from 149 to 155, it means 1 dollar now buys more yen - the dollar got stronger against the yen. A higher number means the base currency buys more.
+## Which way round is the rate?
 
-If USD/EUR moves from 0.92 to 0.88, it means 1 dollar now buys fewer euros - the dollar got weaker against the euro. A lower number means the base currency buys less.
+The same rate can be written in two ways:
 
-## Why so many decimal places?
+- 1 USD = 0.9000 EUR
+- 1 EUR = 1.1111 USD
 
-Small differences in exchange rates translate into large differences in money when you're moving significant sums. The difference between 1.2700 and 1.2750 on a £100,000 transfer is £393. So rates are quoted to 4 decimal places (called "pips" in trading) to capture meaningful precision.
+To get from one to the other, divide 1 by the rate. Another website or your bank may show a pair the opposite way round from our table. Before you compare two rates, check that the 1 is in front of the same currency in both.
 
-For currencies with large nominal values (like JPY or KRW), the rate itself is a large number so fewer decimal places are needed - 149.82 JPY is already precise enough.
+When the rate goes up, the base currency has become stronger against that currency. Our guide to [strong and weak currencies](/blog/what-does-strong-weak-currency-mean) shows what that does to a transfer.
 
-## What the margin calculator shows
+## Why so many decimals?
 
-FX Ping's margin field (the % input in the header) lets you model the cost of your bank or transfer provider's markup. Enter 2% for example, and every rate in the table shifts to show what you'd actually receive after a 2% margin is applied.
+Small differences matter on large amounts. Change 100,000 GBP at 1.2750 instead of 1.2700, and you get 500 USD more.
 
-This is useful for comparison: the "raw" rate column shows the mid-market benchmark, and the margin-adjusted column shows real-world delivery.
+Our table shows rates with four decimals, or six when the rate is below 0.01. Amounts have as many decimals as the currency itself uses, so euros have two and Japanese yen have none.
 
-## Switching the base currency
+## What the margin does
 
-The base currency selector in the header changes the reference point for every rate in the table. Switch from USD to EUR, and suddenly every rate tells you how many units of each currency 1 euro buys.
+The margin makes the amount go up. At 0.9000, 1,000 USD is 900.00 EUR. With a 2% margin, the table shows 918.00 EUR. That is what someone paying in euros would pay for 1,000 USD if 2% were added on top.
 
-This matters if you're thinking in your home currency. A British person should set GBP as the base - then USD showing 1.27 means £1 buys $1.27, which is the intuitive way to think about it.
+It doesn't show what arrives when you send 1,000 USD. A margin then works against you, so less arrives, not more. To see what a past transfer cost you, enter what you sent and what arrived in our [Fee Checker](/fee-checker).
 
-## The historical chart pages
+## Beyond the table
 
-Clicking any currency takes you to its chart page, showing how the rate has moved over periods from the last 7 days to the last year. The Y-axis shows the rate, the X-axis shows time, and a hover tooltip shows the exact rate on any given date.
+For one pair of currencies, our [converter](/) is quicker. To see how a rate has changed, select a code in the table. Its chart covers 7 days to 1 year. Move the slider under it to see the rate on a given day.
 
-A rising line means the base currency strengthened against that pair. A falling line means it weakened. That simple visual tells you more about a currency's trajectory than any single number.
-
-## The one thing to remember
-
-Exchange rates are always relative - they tell you about one currency in terms of another, never in isolation. "The pound is at 1.27" means nothing without knowing it's 1.27 dollars. Keep both sides of the pair in mind, and the numbers start to make intuitive sense.
+This is general information, not financial advice.
 `
   },
 ];
