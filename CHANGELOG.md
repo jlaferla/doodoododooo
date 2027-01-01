@@ -24,6 +24,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 
 ### Changed
 - Fee Checker: the Wise links sit together with one partner label, and a banner that can't load no longer leaves a gap, also on the converter
+- Fee Checker: today's date works just after midnight UTC too, and the result names the day its rate is really from
 - The site no longer calls its rates live, as they are updated once a day, and the Fee Checker's result says which day its rate is from
 - Charts cover 153 currencies instead of 31, with daily rates from Frankfurter's blend of official sources, and say so when they are more than 5% from today's rate
 - The strong or weak currency guide is rewritten with sources and an animated picture of what a weaker and a stronger pound do to money sent each way

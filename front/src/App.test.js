@@ -8,6 +8,8 @@ import { CHARTED, formatDate } from './fx';
 // Units of each currency per 1 USD
 const RATES = { USD: 1, EUR: 0.8, GBP: 0.75, JPY: 160, KWD: 0.3, VND: 25400, AED: 3.6725, CLF: 0.02, INR: 90, ZWG: 2 };
 const LIVE  = { base_code: 'USD', time_last_update_utc: 'Tue, 29 Dec 2026 00:00:01 +0000', conversion_rates: RATES };
+const PAST  = { base_code: 'USD', conversion_rates: RATES }; // a past day's reply doesn't say which day it is
+const liveFrom = time => () => reply({ ...LIVE, time_last_update_utc: new Date(time).toUTCString() });
 // Four days of USD → GBP: average (0.70 + 0.80 + 0.72 + 0.77) / 4 = 0.7475; change 0.77 / 0.70 = +10%
 const day = ago => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
 const rows = (quote, rates, base = 'USD') => Object.entries(rates).map(([date, rate]) => ({ date, base, quote, rate }));
@@ -19,7 +21,7 @@ const badJSON = status => Promise.resolve({ ok: status < 400, status, json: () =
 let answers;
 beforeEach(() => {
   localStorage.clear();
-  answers = { rates: () => reply(LIVE), historical: () => reply(LIVE), chart: () => reply(HISTORY), news: () => reply({}, 404) };
+  answers = { rates: () => reply(LIVE), historical: () => reply(PAST), chart: () => reply(HISTORY), news: () => reply({}, 404) };
   global.fetch = jest.fn(url =>
     url.includes('frankfurter') ? answers.chart(url)
       : url.includes('/rates/historical') ? answers.historical(url)
@@ -386,6 +388,7 @@ describe('fee checker', () => {
   });
 
   test('says which day the rate is from', async () => {
+    answers.rates = liveFrom(day(0));
     open('/fee-checker');
     await screen.findByText('Enter both amounts to see the fee.');
     type('They received', '768');
@@ -394,13 +397,14 @@ describe('fee checker', () => {
     type('Rate from', '2026-05-05');
     await waitFor(() => expect(line()).toBe('Based on one rate for 5 May 2026, so small fees are approximate.'));
     // An empty date uses the newest rates, which come with their own
+    answers.rates = () => reply(LIVE);
     type('Rate from', '');
     await waitFor(() => expect(line()).toBe('Based on one rate for 29 Dec 2026, so small fees are approximate.'));
     expect(screen.getByText(/Using the mid-market rate from 29 Dec 2026/)).toBeInTheDocument();
   });
 
   test('a past date without rates', async () => {
-    answers.historical = url => (url.includes('2026-05-05') ? reply({ error: 'No data available' }, 404) : reply(LIVE));
+    answers.historical = url => (url.includes('2026-05-05') ? reply({ error: 'No data available' }, 404) : reply(PAST));
     open('/fee-checker');
     await screen.findByText('Enter both amounts to see the fee.');
     type('Rate from', '2026-05-05');
@@ -408,6 +412,82 @@ describe('fee checker', () => {
     userEvent.click(screen.getByRole('button', { name: 'Use today’s rate' }));
     expect(screen.getByLabelText('Rate from')).toHaveFocus();
     expect(await screen.findByText('Enter both amounts to see the fee.')).toBeInTheDocument();
+  });
+});
+
+describe('fee checker around midnight UTC', () => {
+  const NEWEST = { ...LIVE, time_last_update_utc: 'Thu, 31 Dec 2026 00:00:01 +0000', conversion_rates: { ...RATES, EUR: 0.9 } };
+  const line  = () => document.querySelector('.fee-day')?.textContent;
+  const note  = () => document.querySelector('.fee-past')?.textContent;
+  const asked = () => global.fetch.mock.calls.map(([url]) => url.replace(/^.*(?=\/rates)/, '')).filter(url => url.startsWith('/rates'));
+  const start = async time => {
+    jest.setSystemTime(new Date(time));
+    open('/fee-checker');
+    await screen.findByText('Enter both amounts to see the fee.');
+    type('They received', '873');
+  };
+  beforeEach(() => {
+    jest.useFakeTimers('modern');
+    answers.rates = () => reply(NEWEST);
+    answers.historical = url => (url.includes('2027-01-01') ? reply({ error: 'No data available for 2027-01-01' }, 404) : reply(PAST));
+  });
+  afterEach(() => jest.useRealTimers());
+
+  test('today works before its rates are saved, and names the day they are really from', async () => {
+    await start('2027-01-01T00:02:00Z');
+    expect(screen.getByLabelText('Rate from')).toHaveValue('2027-01-01');
+    // 1,000 × 0.9 = 900; 873 arrived: 27 short, 3%, or 30 USD
+    expect(document.querySelector('.fee-big')).toHaveTextContent('27.00 EUR');
+    expect(document.querySelector('.fee-verdict')).toHaveTextContent(/^3\.00%.*30\.00 USD/);
+    expect(line()).toBe('Based on one rate for 31 Dec 2026, so small fees are approximate.');
+    expect(document.body).not.toHaveTextContent('1 Jan 2027');
+    expect(asked()).toEqual(['/rates']);
+    // The day before is a past day now, also right after midnight
+    type('Rate from', '2026-12-31');
+    // 1,000 × 0.8 = 800; 873 arrived: 73 more
+    await waitFor(() => expect(document.querySelector('.fee-big')).toHaveTextContent('73.00 EUR'));
+    expect(line()).toContain('one rate for 31 Dec 2026,');
+    expect(asked()).toEqual(['/rates', '/rates/historical?date=2026-12-31']);
+  });
+
+  test('a page left open past midnight keeps the day of its rates, until asked for today’s', async () => {
+    answers.rates = () => reply({ ...NEWEST, time_last_update_utc: 'Wed, 30 Dec 2026 00:00:01 +0000' });
+    await start('2026-12-31T23:58:00Z');
+    expect(line()).toContain('one rate for 30 Dec 2026,');
+    expect(note()).toBeUndefined();
+    jest.setSystemTime(new Date('2027-01-01T00:02:00Z'));
+    type('They received', '891');
+    // 900 - 891
+    expect(document.querySelector('.fee-big')).toHaveTextContent('9.00 EUR');
+    expect(line()).toContain('one rate for 30 Dec 2026,');
+    expect(note()).toContain('Using the mid-market rate from 30 Dec 2026.');
+    expect(asked()).toEqual(['/rates']);
+    answers.rates = () => reply(NEWEST);
+    userEvent.click(screen.getByRole('button', { name: 'Use today’s rate' }));
+    await waitFor(() => expect(line()).toContain('one rate for 31 Dec 2026,'));
+    expect(screen.getByLabelText('Rate from')).toHaveValue('2027-01-01');
+    expect(asked()).toEqual(['/rates', '/rates']);
+  });
+
+  test.each([undefined, null, '', 'not a date'])('a reply with %p as its day still gives a result', async time => {
+    answers.rates = () => reply({ ...NEWEST, time_last_update_utc: time });
+    await start('2027-01-01T12:00:00Z');
+    expect(document.querySelector('.fee-big')).toHaveTextContent('27.00 EUR');
+    expect(line()).toBe('Based on one rate for 1 Jan 2027, so small fees are approximate.');
+    type('Rate from', '');
+    await waitFor(() => expect(line()).toBe('Based on one rate for the day, so small fees are approximate.'));
+    expect(note()).toContain('Using the mid-market rate from today.');
+  });
+
+  test('when today’s rates fail, another try asks for the same ones', async () => {
+    answers.rates = () => reply({ error: 'Exchange rate data is not yet available.' }, 503);
+    jest.setSystemTime(new Date('2027-01-01T00:02:00Z'));
+    open('/fee-checker');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t load the exchange rates.');
+    answers.rates = () => reply(NEWEST);
+    userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Enter both amounts to see the fee.')).toBeInTheDocument();
+    expect(asked()).toEqual(['/rates', '/rates']);
   });
 });
 
@@ -521,6 +601,7 @@ describe('fee checker on dates before our own history', () => {
   });
 
   test('a day outside the limits, or one that does not exist, asks for another and loads nothing', async () => {
+    answers.rates = liveFrom(day(0));
     await start(day(0));
     await waitFor(() => expect(line()).toBeTruthy());
     const before = global.fetch.mock.calls.length;
