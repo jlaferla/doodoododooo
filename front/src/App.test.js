@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -914,4 +915,11 @@ test('blocked storage leaves every page working, with the defaults', async () =>
   } finally {
     Object.defineProperty(window, 'localStorage', original);
   }
+});
+
+// iPhones add a date box's padding to its width unless their own style is off, and no browser here shows that
+test('the date box keeps the styles that hold it inside the form on iPhones', () => {
+  const css = readFileSync('src/App.css', 'utf8');
+  expect(css).toMatch(/\.input\[type="date"\] \{ -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; \}/);
+  expect(css).toMatch(/\.band \{\s+overflow-x: clip;/);
 });
