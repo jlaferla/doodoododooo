@@ -6,30 +6,56 @@ on:
     - cron: '0 8 * * 1'
   workflow_dispatch:  # lets you trigger it manually from GitHub too
 
+permissions:
+  contents: read
+
 jobs:
   send-report:
     runs-on: ubuntu-latest
 
     steps:
+      # First, so a missing secret stops the job before anything is installed or sent
+      - name: Check the secrets are set
+        env:
+          HAS_REPORT_EMAIL: ${{ secrets.REPORT_EMAIL != '' }}
+          HAS_GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD != '' }}
+          HAS_GA_SERVICE_ACCOUNT_JSON: ${{ secrets.GA_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          missing=0
+          for name in REPORT_EMAIL GMAIL_APP_PASSWORD GA_SERVICE_ACCOUNT_JSON; do
+            has="HAS_$name"
+            if [ "${!has}" != "true" ]; then
+              echo "::error::The secret $name is missing. Add it on GitHub under Settings, Secrets and variables, Actions."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install google-analytics-data google-auth
+        run: |
+          pip install --require-hashes --only-binary :all: -r front/scripts/ga_report_requirements.txt
 
       - name: Write GA service account credentials
-        run: echo '${{ secrets.GA_SERVICE_ACCOUNT_JSON }}' > /tmp/ga-service-account.json
+        env:
+          GA_SERVICE_ACCOUNT_JSON: ${{ secrets.GA_SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          printf '%s\n' "$GA_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/ga-service-account.json"
 
       - name: Run GA weekly report
         env:
           GA_PROPERTY_ID: "485559805"
-          GA_CREDS_PATH: "/tmp/ga-service-account.json"
-          GMAIL_USER: "jehlaferla@gmail.com"
+          GA_CREDS_PATH: ${{ runner.temp }}/ga-service-account.json
+          REPORT_EMAIL: ${{ secrets.REPORT_EMAIL }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          RECIPIENT_EMAIL: "jehlaferla@gmail.com"
         run: python front/scripts/ga_weekly_report_actions.py

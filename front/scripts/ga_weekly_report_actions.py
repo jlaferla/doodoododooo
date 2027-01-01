@@ -20,9 +20,8 @@ from google.oauth2 import service_account
 
 PROPERTY_ID    = os.environ['GA_PROPERTY_ID']
 CREDS_PATH     = os.environ['GA_CREDS_PATH']
-GMAIL_USER     = os.environ['GMAIL_USER']
+REPORT_EMAIL   = os.environ['REPORT_EMAIL']  # sends the report and receives it
 GMAIL_APP_PASS = os.environ['GMAIL_APP_PASSWORD']
-RECIPIENT      = os.environ['RECIPIENT_EMAIL']
 HOSTNAME       = 'fxping.co'
 
 # ── Date range ────────────────────────────────────────────────────────────────
@@ -274,14 +273,14 @@ html = f"""<!DOCTYPE html>
 
 msg = MIMEMultipart('alternative')
 msg['Subject'] = f'FX Ping · Weekly Analytics · {date_label}'
-msg['From']    = GMAIL_USER
-msg['To']      = RECIPIENT
+msg['From']    = REPORT_EMAIL
+msg['To']      = REPORT_EMAIL
 msg.attach(MIMEText(html, 'html'))
 
 with smtplib.SMTP('smtp.gmail.com', 587) as srv:
     srv.ehlo()
     srv.starttls()
-    srv.login(GMAIL_USER, GMAIL_APP_PASS)
+    srv.login(REPORT_EMAIL, GMAIL_APP_PASS)
     srv.send_message(msg)
 
-print(f"✅  Report sent to {RECIPIENT} — {date_label}")
+print(f"✅  Report sent: {date_label}")
