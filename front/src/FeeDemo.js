@@ -34,7 +34,7 @@ const STEPS = [
 const typed  = (value, ms) => withCommas(String(value).slice(0, Math.max(0, Math.floor((ms - 700) / 180))));
 
 // Looks like a field, but is only text
-const Box = ({ name, active, className = '', children }) =>
+export const Box = ({ name, active, className = '', children }) =>
   <span className={`input demo-box ${className}`} data-active={name === active || undefined}>{children}</span>;
 const Amount = ({ name, active, value, code }) => (
   <span className={`number${code ? ' has-code' : ''}`} style={{ '--em': inputWidth(value) || 1 }}>
@@ -42,7 +42,7 @@ const Amount = ({ name, active, value, code }) => (
     {code && <span className="number-code">{code}</span>}
   </span>
 );
-const Pick = ({ children, ...props }) => <Box className="cdd-trigger" {...props}>{children}<Chevron /></Box>;
+export const Pick = ({ children, ...props }) => <Box className="cdd-trigger" {...props}>{children}<Chevron /></Box>;
 
 export default function FeeDemo() {
   const demo = useDemo(STEPS);

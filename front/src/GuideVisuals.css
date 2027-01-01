@@ -162,6 +162,22 @@
 .moves-money .is-bad { border-color: var(--bad); }
 .moves-money .is-bad b { color: var(--bad); }
 
+/* A few rows of the rates table. Its own styles are in pages/Rates.css. */
+.rates-demo { background: var(--bg); }
+.demo .rates-demo .band { min-height: 0; gap: 12px; padding: 14px 16px 18px; }
+.rates-demo-title { font: 600 32px/1.1 var(--display); white-space: nowrap; }
+.rates-demo-fields { display: grid; grid-template-columns: 1.3fr 1.1fr 1fr; gap: 12px; }
+.rates-demo [data-active] { outline: 4px solid var(--band-focus); outline-offset: 3px; }
+[data-theme="light"] .rates-demo [data-active] { outline-color: var(--accent); }
+.rates-demo .rates-table { width: calc(100% - 16px); margin: 0 8px 8px; }
+.rates-demo .sort, .rates-demo .sort:hover { cursor: default; text-decoration: none; }
+.rates-demo .rates-code:hover { text-decoration: none; }
+.rates-demo small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rates-demo .wide-only { max-width: 0; } /* long names don't widen the column */
+.rates-demo .is-read > * { box-shadow: inset 0 3px var(--rule), inset 0 -3px var(--rule); }
+.rates-demo .is-read > :first-child { box-shadow: inset 0 3px var(--rule), inset 0 -3px var(--rule), inset 3px 0 var(--rule); }
+.rates-demo .is-read > :last-child { box-shadow: inset 0 3px var(--rule), inset 0 -3px var(--rule), inset -3px 0 var(--rule); }
+
 @media (prefers-reduced-motion: reduce) { .offer, .coins.is-on i, .strength .coins i, .midpoint *, .moves * { transition: none !important; } }
 @media (max-width: 640px) {
   .prose .bands { grid-template-columns: 1fr 1fr; }
@@ -180,13 +196,22 @@
   .coins i { width: 16px; height: 16px; }
   .strength-rate { padding: 12px 12px 0; }
 }
+@media (max-width: 700px) { .rates-demo .wide-only { display: none; } } /* no room for names beside the margin column */
 @media (max-width: 500px) { .moves-title { flex-direction: column; } } /* both titles take two lines, so the height stays the same */
 @media (max-width: 460px) {
   .demo-window { --pad: 16px; }
   .visual { padding: 16px; }
 }
+@media (max-width: 400px) {
+  .demo .rates-demo .band { padding-inline: 12px; }
+  .rates-demo-title { font-size: 27px; }
+  .rates-demo-fields { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .rates-demo .input { padding-inline: 10px; font-size: 18px; }
+  .rates-demo .field label { font-size: 15px; }
+}
 @media (max-width: 359px) {
   .visual .scale-ticks, .demo .scale-ticks { font-size: 13px; }
+  .rates-demo-title { font-size: 24px; }
   .strength-rate b { flex: 0 0 100%; } /* on its own line at every step */
   .strength .coins { gap: 3px; }
 }

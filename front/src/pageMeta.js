@@ -104,9 +104,6 @@ const POSTS = {
   'what-is-a-currency-peg': {
     description: 'Some currencies are fixed to another at a set rate. How currency pegs work, why countries use them, and what happens when a peg breaks.',
   },
-  'how-to-read-an-exchange-rate-table': {
-    description: 'Exchange rate tables look simple but often trip people up. How to read one: the base currency, which way round the rate is, decimals and margin.',
-  },
 };
 
 function postMeta(post) {
