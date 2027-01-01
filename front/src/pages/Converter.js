@@ -5,8 +5,8 @@ import CurrencyDropdown from '../CurrencyDropdown';
 import { useTrackResult } from '../analytics';
 import currencyMapping from '../currencyMapping.json';
 import {
-  POPULAR, clipDecimals, crossRate, currencyName, formatAmount, formatInputAmount, formatRate, minorUnits,
-  priorityFirst, withMargin,
+  POPULAR, clipDecimals, crossRate, currencyName, formatAmount, formatInputAmount, formatRate, isTypedNumber,
+  minorUnits, priorityFirst, withMargin,
 } from '../fx';
 import { load, save } from '../storage';
 import { AmountInput, Band, BigLine, Field, LoadError, NumberInput, SwapButton, WiseBanner } from '../ui';
@@ -24,11 +24,11 @@ export default function Converter({ onBase }) {
   const [to, setTo]     = useState(() => known(searchParams.get('to')) || 'EUR');
   const [amount, setAmount] = useState(() => {
     const p = searchParams.get('amount')?.replace(/,/g, '');
-    return (p && p.length <= 16 && /^[0-9]+(\.[0-9]+)?$/.test(p)) ? clipDecimals(p, minorUnits(from)) : '1000';
+    return (p && p.length <= 16 && isTypedNumber(p) && clipDecimals(p, minorUnits(from))) || '1000';
   });
   const [margin, setMargin] = useState(() => {
     const p = searchParams.get('m');
-    return (p && /^[0-9]+(\.[0-9]+)?$/.test(p) && parseFloat(p) <= 100) ? p : '';
+    return (p && isTypedNumber(p) && parseFloat(p) <= 100) ? p : '';
   });
   const { status, data, retry } = useRates();
   const rates = data?.conversion_rates;
