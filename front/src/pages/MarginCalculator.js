@@ -20,7 +20,9 @@ const WISE_LINK   = 'https://wise.prf.hn/click/camref:1011l5EJVV/creativeref:110
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
-const loadRates = date => (date && date < OURS_FROM ? getOldRates(date) : getRates(date ? `/rates/historical?date=${date}` : '/rates'));
+// Today's rates are only saved some minutes after midnight UTC, so today uses the newest ones, as an empty box does
+const loadRates = date => (date && date < OURS_FROM ? getOldRates(date)
+  : getRates(date && date < getToday() ? `/rates/historical?date=${date}` : '/rates'));
 
 // What the result is based on. An older rate can be from before the chosen day, and the two currencies' from different days.
 function describeDays(days, date) {
@@ -91,9 +93,11 @@ export default function MarginCalculator() {
   const transferFee = parseFloat(feeAmount);
   const result   = checkFee({ midRate: crossRate(rates, sendCurrency, recvCurrency), sent, received });
   const missing  = [sendCurrency, recvCurrency].find(c => rates && !rates[c]);
-  // The day of the rate. Older rates come with their own, except the US dollar's, and so do the newest, when the box is empty.
+  // The day of the rate. Older rates come with their own, except the US dollar's, and so do the newest,
+  // which can be from the day before. It counts over the date in the box, also on a page left open past midnight.
   const ownDays  = data?.days && [sendCurrency, recvCurrency].filter(c => c !== 'USD').map(c => data.days[c]).filter(Boolean);
-  const days     = ownDays?.length ? [...new Set(ownDays)].sort() : [date || data?.time_last_update_utc].filter(Boolean);
+  const newest   = data?.time_last_update_utc;
+  const days     = ownDays?.length ? [...new Set(ownDays)].sort() : [newest && formatDate(newest) ? newest : date].filter(Boolean);
 
   // Rounding can leave a tiny negative fee, which the result shows as no fee
   const band = result && feeBand(result.marginPct < -1e-9 ? result.marginPct : Math.max(0, result.marginPct));
