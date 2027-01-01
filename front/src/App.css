@@ -123,6 +123,7 @@ a:hover { color: var(--link-hover); }
 
 /* ── Band under the header ── */
 .band {
+  overflow-x: clip; /* nothing in here may make the page slide sideways */
   display: flex; flex-direction: column; gap: 26px;
   padding-block: clamp(8px, 1.6vw, 20px) 36px; background: var(--band); color: var(--band-text);
 }
@@ -153,6 +154,10 @@ a:hover { color: var(--link-hover); }
   background: var(--field); color: var(--field-text); color-scheme: light;
   font: 600 21px var(--sans);
 }
+/* iPhones draw a date box with its padding outside the width unless their own style is off, and centre
+   the date. (WebKit bug 301648; other browsers look the same with or without this.) */
+.input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+.input::-webkit-date-and-time-value { margin: 0; min-height: 1.2em; text-align: left; }
 .number { --side: 32px; display: block; container-type: inline-size; }
 .number .input { font-size: 21px; font-size: max(14px, min(21px, calc((100cqw - var(--side)) / var(--em)))); }
 .number.has-code { --side: 84px; position: relative; }
