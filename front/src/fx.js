@@ -75,6 +75,10 @@ export const isAmount = (raw, dp) =>
   (dp === 0 ? /^[0-9]*$/ : new RegExp(`^[0-9]*(\\.[0-9]{0,${dp}})?$`)).test(raw)
   && raw.replace(/\D/g, '').length <= MAX_DIGITS;
 
+// A number in a page address, as the fields let people type it: "5", "0.5", ".5" or "250."
+export const isTypedNumber = (text, dp = '') =>
+  new RegExp(`^(?=\\.?[0-9])[0-9]*(\\.[0-9]{0,${dp}})?$`).test(text);
+
 // Pasted text such as "$1,234.50" → "1234.50". Returns null when there is nothing usable.
 export const cleanPastedAmount = (text, dp) => {
   const [int, ...rest] = text.replace(/[^0-9.]/g, '').split('.');

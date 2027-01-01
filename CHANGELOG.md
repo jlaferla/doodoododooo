@@ -38,6 +38,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - The currency picker works fully by keyboard and also finds euro countries by name
 - All text on the site, including page titles, posts, missing values and news headlines, uses plain hyphens instead of long dashes
 - Long amounts stay fully visible in every amount field, on any screen width
+- Amounts and margins typed as ".5" or "250." are kept on the next page and after a reload
 - Charts say when past rates start late, have ended or are missing
 - Rates page: one row with a Filter and an Export button above the table
 - Currency news is hidden when it is more than 7 days old

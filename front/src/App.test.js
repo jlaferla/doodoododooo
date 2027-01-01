@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import App from './App';
 import { CHARTED, formatDate } from './fx';
 
@@ -294,6 +294,95 @@ describe('rates', () => {
     await screen.findByRole('alert');
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
+  });
+});
+
+describe('amounts and margins in the page address', () => {
+  let address, goBack;
+  function Browser() {
+    const { pathname, search } = useLocation();
+    const navigate = useNavigate();
+    address = pathname + search;
+    goBack = () => navigate(-1);
+    return null;
+  }
+  const visit = path => render(<MemoryRouter initialEntries={[path]}><App /><Browser /></MemoryRouter>);
+  const box = label => screen.getByLabelText(label).value;
+  const MARGIN = { '/': 'Add a margin, %', '/rates': 'Margin, %' };
+  const euros = () => within(screen.getByRole('rowheader', { name: 'EUR' }).closest('tr'));
+
+  test('a margin of .5 goes along to the rates page, and is still there after Back', async () => {
+    answers.rates = () => reply({ ...LIVE, conversion_rates: { ...RATES, EUR: 0.9 } });
+    visit('/');
+    await waitFor(() => expect(big()).toBe('1,000 USD is 900.00 EUR'));
+    type('Add a margin, %', '.5');
+    userEvent.click(screen.getByRole('link', { name: 'See all rates and export them' }));
+    await screen.findByText('Kuwaiti dinar');
+    expect(box('Margin, %')).toBe('0.5');
+    // 1,000 × 0.9 = 900; + 0.5% = 904.50
+    expect(euros().getByText('904.50')).toBeInTheDocument();
+    act(() => goBack());
+    expect(heading()).toBe('Currency converter');
+    expect(box('Add a margin, %')).toBe('.5');
+    await waitFor(() => expect(document.querySelector('.band-note')).toHaveTextContent('With a 0.5% margin: 904.50 EUR'));
+  });
+
+  test.each([
+    ['/', '.5', '.5', '.5'], ['/', '250.', '2.', '2.'],
+    ['/rates', '.5', '.5', '0.5'], ['/rates', '250.', '2.', '2'],
+  ])('on %s, amount %s and margin %s stay as typed, and survive a reload', async (path, amount, margin, reloaded) => {
+    const page = visit(path);
+    for (const [label, text] of [['Amount', amount], [MARGIN[path], margin]]) {
+      for (let i = 0; i <= text.length; i++) {
+        type(label, text.slice(0, i));
+        expect(box(label)).toBe(text.slice(0, i));
+      }
+    }
+    page.unmount();
+    visit(address);
+    expect(box('Amount')).toBe(amount);
+    expect(box(MARGIN[path])).toBe(reloaded);
+    await waitFor(() => expect(big()).toMatch(`${parseFloat(amount)} USD `));
+  });
+
+  test.each(['.5', '250.'])('an amount of %s goes along from a currency page to the converter', async amount => {
+    visit('/currency/GBP');
+    await waitFor(() => expect(big()).toBe('1 USD buys 0.7500 GBP'));
+    type('Amount to compare', amount);
+    userEvent.click(screen.getByRole('link', { name: 'Convert an amount' }));
+    expect(box('Amount')).toBe(amount);
+    await waitFor(() => expect(big()).toMatch(`${parseFloat(amount)} USD is`));
+  });
+
+  test.each([
+    // address, amount, margin on the converter, margin on the rates page
+    ...['abc', '.', '', '-5', '1e5', '1.2.3'].map(junk => [junk, '1,000', '', '']),
+    ['12345678901234567', '1,000', '', '100'],
+    ['100.01', '100.01', '', '100'],
+    ['100', '100', '100', '100'],
+    ['2.5', '2.5', '2.5', '2.5'],
+    ['0', '0', '0', ''],
+  ])('reads "%s" as before', async (text, amount, onConverter, onRates) => {
+    const value = encodeURIComponent(text);
+    const page = visit(`/?amount=${value}&m=${value}`);
+    expect([box('Amount'), box(MARGIN['/'])]).toEqual([amount, onConverter]);
+    await waitFor(() => expect(big()).not.toMatch(/Loading/));
+    page.unmount();
+    visit(`/rates?amount=${value}&margin=${value}`);
+    expect([box('Amount'), box(MARGIN['/rates'])]).toEqual([amount, onRates]);
+    await screen.findByText('Kuwaiti dinar');
+  });
+
+  test('the converter keeps to the decimals of the currency, the rates page to four', async () => {
+    for (const [path, amount] of [
+      ['/?from=JPY&amount=250.75', '250'], ['/?from=JPY&amount=250.', '250'], ['/?from=JPY&amount=.5', '1,000'],
+      ['/?amount=1.23456', '1.23'], ['/rates?amount=1.2345', '1.2345'], ['/rates?amount=1.23456', '1,000'],
+    ]) {
+      const page = visit(path);
+      expect([path, box('Amount')]).toEqual([path, amount]);
+      await waitFor(() => expect(document.body).not.toHaveTextContent('Loading rates'));
+      page.unmount();
+    }
   });
 });
 

@@ -1,7 +1,7 @@
 import currencyMapping from './currencyMapping.json';
 import {
   CHARTED, EXCLUDED, POPULAR, chartLink, checkFee, cleanPastedAmount, crossRate, describeChange, describeFee, feeBand, formatAmount, formatDate, formatRate,
-  historyPoints, inputWidth, matchesCurrency, pairFrom, plainRate, ratesOn, sortCodes, sourcesDiffer, totalCost, withCommas, withMargin,
+  historyPoints, inputWidth, isTypedNumber, matchesCurrency, pairFrom, plainRate, ratesOn, sortCodes, sourcesDiffer, totalCost, withCommas, withMargin,
 } from './fx';
 
 // Units of each currency per 1 USD
@@ -170,6 +170,14 @@ test('pasted and typed amounts', () => {
   expect(cleanPastedAmount('1234567890123', 2)).toBeNull(); // over 12 digits
   expect(cleanPastedAmount('abc', 2)).toBeNull();
   expect(withCommas('1234567.5')).toBe('1,234,567.5');
+});
+
+test('numbers in a page address, as they can be typed', () => {
+  const valid = (texts, dp) => texts.filter(text => isTypedNumber(text, dp));
+  const good = ['5', '0.5', '.5', '250.', '0.12345'];
+  expect(valid(good)).toEqual(good);
+  expect(valid(['', '.', '-5', '+5', '1e5', '1.2.3', '..5', '5..', 'abc', ' 5', '5%', '1,000'])).toEqual([]);
+  expect(valid(['1.2345', '.2345', '250.', '1.23456', '.23456', '.'], 4)).toEqual(['1.2345', '.2345', '250.']);
 });
 
 test('describeFee words the result', () => {
