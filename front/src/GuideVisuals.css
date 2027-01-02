@@ -131,7 +131,7 @@
 .peg .is-yours :is(span, b) { transition-delay: 0s; }
 .peg .is-yours.is-on :is(span, b) { opacity: 1; }
 .peg .midpoint-gap.is-on { clip-path: inset(0); }
-.peg-act { position: absolute; top: 80px; padding: 2px 8px; background: var(--text); color: var(--card); font-size: 15px; font-weight: 700; line-height: 1.3; text-align: center; white-space: nowrap; transform: translateX(-50%); opacity: 0; transition: opacity .3s; }
+.peg-act { position: absolute; top: 78px; padding: 2px 8px; background: var(--text); color: var(--card); font-size: 15px; font-weight: 700; line-height: 1.3; text-align: center; white-space: nowrap; transform: translateX(-50%); opacity: 0; transition: opacity .3s; }
 .peg-act.is-on { opacity: 1; }
 .peg-ways { display: flex; justify-content: space-between; padding-bottom: 12px; font-size: 15px; font-weight: 600; white-space: nowrap; }
 

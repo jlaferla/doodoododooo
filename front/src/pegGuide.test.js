@@ -109,6 +109,7 @@ test('the rate stops at each limit, and only the bank’s rate goes outside them
   open();
   expect(texts('.peg .is-below')).toEqual(['Lower limit7.75', 'Upper limit7.85']);
   expect(texts('.peg-ways span')).toEqual(['← Stronger HKD', 'Weaker HKD →']); // more HKD for 1 USD is a weaker HKD
+  expect(document.querySelector('.peg-ways')).toBeVisible();
   expect(mid()).toBe('Mid-market7.80');
   fireEvent.click(button('Step 2: The upper limit'));
   expect([mid(), ...texts('.peg-act.is-on')]).toEqual(['Mid-market7.85', 'Authoritybuys HKD']);
@@ -119,6 +120,7 @@ test('the rate stops at each limit, and only the bank’s rate goes outside them
   expect(texts('.is-yours')).toEqual([]);
   fireEvent.click(button('Step 4: Your bank'));
   expect([mid(), ...texts('.is-yours.is-on, .midpoint-gap.is-on, .peg-act')]).toEqual(['Mid-market7.80', 'Your rate7.6440', '156.00 HKD less']);
+  expect(document.querySelector('.peg-ways')).not.toBeVisible(); // a margin is not a move in the currency
   expect(left('.is-yours')).toBeCloseTo(spot(7.644), 6);
   expect(left('.midpoint-gap')).toBeCloseTo(spot(7.644), 6);
 });

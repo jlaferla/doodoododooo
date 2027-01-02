@@ -65,7 +65,8 @@ export default function PegDemo() {
             </>
           )}
         </div>
-        <p className="peg-ways"><span>← Stronger HKD</span><span>Weaker HKD →</span></p>
+        {/* Hidden, not gone, for the bank's rate: a margin is not a move in the currency */}
+        <p className="peg-ways" style={step === 3 ? { visibility: 'hidden' } : undefined}><span>← Stronger HKD</span><span>Weaker HKD →</span></p>
       </div>
       <DemoSteps steps={STEPS} demo={demo} />
     </figure>
