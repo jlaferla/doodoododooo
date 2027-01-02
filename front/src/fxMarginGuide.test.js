@@ -66,7 +66,7 @@ test('says when it was first published and when it changed', () => {
   expect(screen.getByText(/19 Mar 2026 \(updated 30 Dec 2026\)/)).toBeInTheDocument();
   expect(metaFor(PATH).jsonLd['@graph'][0]).toMatchObject({ datePublished: '2026-03-19', dateModified: '2026-12-30' });
   expect(allPages()).toContainEqual({ path: PATH, listed: true, updated: '2026-12-30' });
-  expect(metaFor('/blog/what-is-a-currency-peg').jsonLd['@graph'][0]).not.toHaveProperty('dateModified');
+  expect(metaFor('/blog/why-do-exchange-rates-change').jsonLd['@graph'][0]).not.toHaveProperty('dateModified');
 });
 
 test('the text and the maths give the same numbers', () => {

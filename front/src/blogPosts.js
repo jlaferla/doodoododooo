@@ -497,54 +497,49 @@ Weekend rates are slightly less favourable than weekday rates, and slightly more
   },
   {
     slug: "what-is-a-currency-peg",
-    title: "What is a currency peg - and what happens when it breaks?",
-    subtitle: "Some currencies are fixed by design. Here's how, why, and what happens when it goes wrong.",
+    title: "What is a currency peg, and what happens when it breaks?",
+    subtitle: "The rate hardly moves, but your bank can still add a margin",
     date: "2026-03-21",
-    readTime: "6 min read",
+    updated: "2027-01-02",
+    readTime: "3 min read",
     category: "FX Explained",
     number: 7,
     illustration: "peg",
-    excerpt: "Most exchange rates float freely. But some currencies are pegged - fixed to another currency at a set rate. Understanding pegs, and what happens when they break, is genuinely fascinating.",
+    excerpt: "A currency peg ties one currency to another at a set rate. How a peg is kept, how it can break, and why a transfer can still cost you a margin.",
     content: `
-Most exchange rates float freely - they move up and down based on supply and demand. But some currencies are pegged: fixed to another currency at a set rate by their government or central bank. The UAE dirham has been fixed to the US dollar since 1997. The Hong Kong dollar has been pegged since 1983. Understanding pegs - and what happens when they break - is genuinely fascinating.
+A currency peg is a promise to keep a currency at, or close to, a set rate against another one. Keeping it is usually the central bank's job. If you send money between the two, the [mid-market rate](/blog/what-is-the-mid-market-rate) hardly moves while the peg holds. Your bank can still add a [margin](/blog/what-is-fx-margin), so a fixed rate doesn't mean a free transfer.
 
-## Why peg a currency?
+## How a peg is kept
 
-Pegging offers stability. For small, open economies heavily dependent on trade or tourism, a volatile exchange rate can be damaging. Businesses can't plan. Import prices swing unpredictably. Investment becomes riskier.
+Hong Kong has linked its dollar to the US dollar [since 1983](https://www.hkma.gov.hk/eng/news-and-media/insight/2023/05/20230503/). Today its central banking authority uses [two limits](https://www.hkma.gov.hk/eng/key-functions/money/linked-exchange-rate-system/how-does-the-lers-work/), 7.75 and 7.85 Hong Kong dollars for 1 US dollar. The limits below are real. The bank's margin is made up.
 
-By fixing the rate to a stable major currency - usually the US dollar - a country essentially imports that currency's credibility. The UAE dirham at 3.6725 per dollar means every business and resident knows exactly what their currency is worth in dollar terms, today and tomorrow.
+[[peg]]
 
-Pegs also help control inflation. If your currency is anchored to the dollar, you can't simply print money recklessly - doing so would put pressure on the peg.
+To buy its own currency, a central bank pays with foreign money it holds, called reserves. A peg can also be a single rate. The UAE dirham has been pegged at 3.6725 to the US dollar [since November 1997](https://www.imf.org/-/media/files/publications/cr/2025/english/1areea2025001-source-pdf.pdf).
 
-## How does a country maintain a peg?
+## Why have one?
 
-It requires constant intervention. The central bank buys and sells its own currency on the open market to keep the rate stable, using its foreign currency reserves.
+An International Monetary Fund (IMF) article links pegs in developing and emerging economies with [lower inflation and steadier exchange rates](https://www.imf.org/external/pubs/ft/fandd/2009/12/ghosh.htm). It also links them with a greater risk of currency crises.
 
-If demand for the local currency falls (threatening to weaken it below the peg), the central bank buys it using dollar reserves, supporting the price. If demand rises too high, they sell local currency and buy dollars.
+There is another cost. With the firmest kinds of peg, a country's interest rates are [tied to those of the other currency](https://www.imf.org/external/pubs/ft/fandd/2008/03/basics.htm), so it can't set them to suit itself.
 
-To sustain a peg, you need substantial foreign currency reserves and the political will to defend it. The moment markets believe a central bank can't or won't defend the peg, things get dangerous.
+## What happens when it breaks
 
-## What happens when a peg breaks
+If too many people sell a currency, its central bank can [run out of reserves](https://www.imf.org/external/pubs/ft/fandd/2008/03/basics.htm) to defend the peg. Or it can decide that the limit is no longer worth keeping. Either way, the rate can jump.
 
-This is where it gets dramatic.
+**The pound, 1992.** The UK had promised to keep the pound above a floor in Europe's Exchange Rate Mechanism. On 16 September, the Bank of England bought pounds heavily and interest rates were raised, but the UK left that evening. Two days later, the pound closed [6% below its old floor](https://www.bankofengland.co.uk/-/media/boe/files/quarterly-bulletin/1992/operation-of-monetary-policy-qb-1992-q4.pdf) against the German mark.
 
-If a currency is pegged at a rate that no longer reflects economic reality - if the currency is chronically overvalued at its fixed rate - pressure builds. Investors and speculators bet against the peg, selling the currency in large volumes. The central bank burns through its reserves defending it. Eventually, it runs out of room.
+**The Swiss franc, 2015.** This was a cap, not a full peg. From [September 2011](https://www.snb.ch/en/publications/communication/press-releases/2011/pre_20110906), Switzerland's central bank stopped the franc from getting stronger than 1.20 per euro. It could still get weaker. On 15 January 2015, the bank ended the cap [with immediate effect](https://www.bis.org/review/r150116a.htm), and the euro fell 14.4% against the franc in one day. Our guide to [big moves](/blog/what-causes-big-moves-in-exchange-rates) has the chart.
 
-**The Swiss franc in 2015** is the most dramatic recent example. Switzerland had capped the franc at 1.20 per euro to prevent it from strengthening too much (a strong franc hurts Swiss exporters). On 15 January 2015, the Swiss National Bank abruptly abandoned the cap. The franc instantly strengthened 20% against the euro - one of the largest single-day moves ever seen in a major currency. Traders who had bet against the cap made fortunes. Others who were on the wrong side were wiped out.
+## If you are sending money
 
-**The UK in 1992** - "Black Wednesday" - is the classic textbook case. Sterling was part of the European Exchange Rate Mechanism, pegged to the deutschmark at a rate many economists believed was too high. George Soros and other speculators bet billions that the UK would have to devalue. The UK government raised interest rates dramatically to defend the peg and spent billions in reserves. It wasn't enough. On 16 September 1992, the UK withdrew from the ERM. Sterling fell sharply. Soros reportedly made $1 billion in a single day.
+- **Check which currency it is pegged to.** The dirham is fixed against the US dollar, not the pound. If the pound goes from 1.20 to 1.30 US dollars, 1,000 GBP goes from 4,407.00 to 4,774.25 AED, before any margin.
+- **Compare what arrives.** With a pegged pair, the mid-market rate is easy to check, so a margin is easier to spot. Ask each provider how much will arrive, on the same day.
+- **Don't treat a peg as a guarantee.** It can last for decades, but it can also end without warning, as the franc's cap did.
 
-## Pegs that hold
+See how the [dirham](/currency/AED) and the [euro](/currency/EUR) have moved against the US dollar on our charts. If you have already sent the money, our [Fee Checker](/fee-checker) shows what the rate cost you.
 
-Not all pegs break dramatically. The UAE dirham peg has held for nearly 30 years, backed by massive oil revenues and dollar reserves. The Hong Kong dollar peg has survived multiple crises including the 1997 Asian financial crisis and the 2008 global financial crisis.
-
-The difference is credibility, reserves, and whether the fixed rate actually reflects economic reality.
-
-## What this means for FX Ping users
-
-Pegged currencies appear on FX Ping with very stable rates - the AED/USD rate barely moves year to year. If you're tracking a pegged currency and the rate starts moving significantly, that's unusual and potentially significant news.
-
-Freely floating currencies like GBP, EUR, AUD, and ZAR will show much more movement on the historical charts - that volatility is the market working normally.
+This is general information, not financial advice.
 `
   },
   {

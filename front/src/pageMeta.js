@@ -101,9 +101,6 @@ const POSTS = {
   'why-are-weekend-exchange-rates-different': {
     description: 'Currency markets close at the weekend, so Saturday’s rate can look the same as Friday’s. Why banks may add extra margin, and what it means for you.',
   },
-  'what-is-a-currency-peg': {
-    description: 'Some currencies are fixed to another at a set rate. How currency pegs work, why countries use them, and what happens when a peg breaks.',
-  },
 };
 
 function postMeta(post) {
