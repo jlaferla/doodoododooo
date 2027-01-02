@@ -43,6 +43,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - Rates page: one row with a Filter and an Export button above the table
 - Currency news is hidden when it is more than 7 days old
 - The sitemap is made with every build, with all posts, real dates and only currencies that have a rate
+- Fonts come from our own site, so text no longer waits for Google Fonts
 - Analytics count one page view per page visited
 - The site also works when the browser blocks saved settings
 - The privacy page is shorter and up to date; the terms mention partner links

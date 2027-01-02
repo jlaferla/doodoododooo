@@ -3,7 +3,7 @@ import { LegalPage } from '../ui';
 
 function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy" updated="Last updated December 2026">
+    <LegalPage title="Privacy Policy" updated="Last updated January 2027">
       <p>FX Ping is free to use without an account. We don't ask for your name or email address.</p>
 
       <h2>Analytics and cookies</h2>
@@ -24,8 +24,8 @@ function PrivacyPolicy() {
 
       <h2>Other services</h2>
       <p>
-        We use outside services for hosting, exchange rates, fonts, flag images, news and partner banners. Like any
-        website, they receive your IP address when they load.
+        We use outside services for hosting, exchange rates, flag images, news and partner banners. Like any website,
+        they receive your IP address when they load.
       </p>
 
       <h2>Partner links</h2>
