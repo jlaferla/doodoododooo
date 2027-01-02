@@ -1,10 +1,10 @@
 /* FX Ping — colours, type and the pieces every page shares.
    Light is navy and yellow, dark is black and yellow. */
 
-/* Stand-ins the same width as the web fonts, so lines don't re-wrap when those arrive */
-@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); font-weight: 400; size-adjust: 106%; }
-@font-face { font-family: 'Inter Fallback'; src: local('Arial Bold'), local('Liberation Sans Bold'), local('Roboto Bold'); font-weight: 600 700; size-adjust: 101%; }
-@font-face { font-family: 'Barlow Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); font-weight: 500 600; size-adjust: 78%; }
+/* Stand-ins the same width as our fonts, which are in fonts.css, so lines don't re-wrap when those arrive */
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); font-weight: 400; size-adjust: 106.5%; }
+@font-face { font-family: 'Inter Fallback'; src: local('Arial Bold'), local('Liberation Sans Bold'), local('Roboto Bold'); font-weight: 600 700; size-adjust: 102%; }
+@font-face { font-family: 'Barlow Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); font-weight: 500 600; size-adjust: 79%; ascent-override: 127%; descent-override: 25%; }
 
 :root {
   --sans: 'Inter', 'Inter Fallback', system-ui, sans-serif;

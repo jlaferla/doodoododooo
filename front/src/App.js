@@ -1,6 +1,7 @@
 // src/App.js — routes and the frame every page sits in
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import './fonts.css';
 import './App.css';
 import { PageViews } from './analytics';
 import { load, save } from './storage';
