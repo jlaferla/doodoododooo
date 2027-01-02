@@ -6,6 +6,7 @@ import FeeDemo from './FeeDemo';
 import { Scale } from './FeeResult';
 import { BandList, MarginSlider, TwoOffers } from './MarginVisuals';
 import MidpointDemo from './MidpointDemo';
+import PegDemo from './PegDemo';
 import RatesDemo from './RatesDemo';
 import StrengthDemo from './StrengthDemo';
 import './GuideVisuals.css';
@@ -46,4 +47,4 @@ function MoneyRoute() {
   );
 }
 
-export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute, 'two-offers': TwoOffers, 'margin-slider': MarginSlider, midpoint: MidpointDemo, 'strong-weak': StrengthDemo, 'big-moves': BigMovesDemo, 'rates-table': RatesDemo };
+export const VISUALS = { 'fee-demo': FeeDemo, 'fee-bands': FeeBands, 'money-route': MoneyRoute, 'two-offers': TwoOffers, 'margin-slider': MarginSlider, midpoint: MidpointDemo, 'strong-weak': StrengthDemo, 'big-moves': BigMovesDemo, peg: PegDemo, 'rates-table': RatesDemo };

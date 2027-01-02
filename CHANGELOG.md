@@ -29,6 +29,7 @@ This project follows [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PAT
 - The site no longer calls its rates live, as they are updated once a day, and the Fee Checker's result says which day its rate is from
 - Charts cover 153 currencies instead of 31, with daily rates from Frankfurter's blend of official sources, and say so when they are more than 5% from today's rate
 - The strong or weak currency guide is rewritten with sources and an animated picture of what a weaker and a stronger pound do to money sent each way
+- The currency peg guide is corrected and rewritten with sources and an animated picture of Hong Kong's two limits
 - Zimbabwe Gold (ZWG) is left out of the converter, rates table, exports and Fee Checker while our rates source has it wrong; its page uses the charted rate
 - The router is updated and unused packages are removed
 - New design: navy and yellow in light mode, black and yellow in dark mode, with the menu always visible

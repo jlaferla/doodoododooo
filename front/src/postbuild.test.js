@@ -86,7 +86,8 @@ test('the sitemap lists real pages with real dates', () => {
   const dates = Object.fromEntries(entries.map(([, address, date]) => [address, date]));
   expect(Object.keys(dates)).toEqual(pages.filter(page => page.listed).map(page => page.path));
   Object.keys(dates).forEach(address => expect(only(read(serve(address)), /rel="canonical" href="([^"]*)"/g)).toBe(`https://fxping.co${address}`));
-  expect(dates['/blog/what-is-a-currency-peg']).toBe('2026-03-21');
+  expect(dates['/blog/what-is-a-currency-peg']).toBe('2027-01-02'); // updated since
+  expect(dates['/blog/why-do-exchange-rates-change']).toBe('2026-03-16');
   expect(dates['/blog/what-is-fx-margin']).toBe('2026-12-30'); // updated since
   expect(dates['/rates']).toMatch(/^\d{4}-\d\d-\d\d$/);
   expect(dates['/currency/GBP']).toBe(dates['/rates']);
